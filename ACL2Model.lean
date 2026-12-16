@@ -13,7 +13,7 @@ import ACL2Model.Evaluation
 import ACL2Model.Truth
 import ACL2Model.Axioms.Numbers
 import ACL2Model.Axioms.Characters
-import ACL2Model.Rational
+import ACL2Model.LeanTypes.Rational
 import ACL2Model.PackageFacts
 import ACL2Model.WellFormedness
 import ACL2Model.Quoted
@@ -25,7 +25,7 @@ import ACL2Model.Axioms.Ordinals
 import ACL2Model.Axioms
 import ACL2Model.OrdinalWF
 import ACL2Model.Soundness
-import ACL2Model.Pilot
+import ACL2Model.Examples.Pilot
 import ACL2Model.ACL2Lean.Semantics
 import ACL2Model.ACL2Lean.Rules
 import ACL2Model.ACL2Lean.Instance

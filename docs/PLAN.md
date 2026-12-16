@@ -224,9 +224,10 @@ sub-step are moved there, and the move is recorded in `DECISIONS.md`.
     - Axioms: symbols and packages, plus the `coerce` axioms that mention
       `LIST`, stated for every valid environment and `WellFormed env` (D16).
 12a. ✅ Pilot: one recursive book function (no soundness needed).
-    Done as a Lean pilot: `zp` and `make-list-ac` (`ACL2Model/Pilot.lean`,
-    `docs/PILOT.md`, D33). **Still pending:** check 1 of `PILOT.md`,
-    section 7, comparing the recorded translation with ACL2's stored bodies.
+    Done as a Lean pilot: `zp` and `make-list-ac`
+    (`ACL2Model/Examples/Pilot.lean`, `docs/PILOT.md`, D33). **Still
+    pending:** check 1 of `PILOT.md`, section 7, comparing the recorded
+    translation with ACL2's stored bodies.
     - A small ACL2 function whose recursive argument decreases arithmetically
       (for example, a countdown on `n - 1`), so that termination is not
       structural.
@@ -321,6 +322,7 @@ and the soundness theorem `trueInModel_of_isTheorem` holds (M4, M5;
 
 The first theorem to go through every layer, before any automation:
 `nfix-when-natp` from `std/basic/nfix`.
+Imported books will go in a separate library, `ACL2Books/` (D52).
 
 Before the import (from the pilot's findings, `PILOT.md`, section 8):
 - ☐ **Dictionary agreement.** For a fixed package environment, prove that
@@ -382,6 +384,8 @@ Before the import (from the pilot's findings, `PILOT.md`, section 8):
   package names, since a formula can call `pkg-imports` on a variable.
 
 ### Step 6: Layer 3 for a core
+
+The connection to Lean's own types goes in `ACL2Model/LeanTypes/` (D52).
 
 - ☐ "Agrees" lemmas for the arithmetic and list functions that users need,
   on `Nat`, `Int`, `Rat` and lists.

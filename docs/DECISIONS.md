@@ -373,7 +373,7 @@ Logic".
 
 ## D19. The encoding of Lean rationals
 
-- **Chosen:** `Value.ofRat q := .number q 0`, in `ACL2Model/Rational.lean`, with
+- **Chosen:** `Value.ofRat q := .number q 0`, in `ACL2Model/LeanTypes/Rational.lean`, with
   the lemmas `Value.ofRat_injective`, `Value.ofRat_inj` and
   `Builtin.binaryPlus_ofRat` (`BINARY-+` on encodings is the encoding of the
   sum). The name follows `Value.ofBool`.
@@ -405,9 +405,9 @@ Logic".
   *Since D46:* the predicate is `WellFormed env`, and the lemma discharges
   these hypotheses itself (`wellFormed_number`, `wellFormed_nil`), so it takes
   only `env`, `world` and the truth of the axiom.
-- **Where:** the typed theorems are in `Rational.lean`, which therefore imports
-  `Axioms/Numbers.lean`. *Alternative:* a separate file for typed theorems; deferred
-  until there are more of them (Layer 3).
+- **Where:** the typed theorems are in `LeanTypes/Rational.lean`, which therefore
+  imports `Axioms/Numbers.lean`. *Alternative:* a separate file for typed
+  theorems; deferred until there are more of them (Layer 3).
 
 ## D20. The arithmetic operations of sub-step 8
 
@@ -818,8 +818,8 @@ must not be able to change `INTERN-IN-PACKAGE-OF-SYMBOL`.
 **Estimated change for option (a).** The name `world` occurs about 300
 times: about 100 in `Evaluation.lean`, 25 in `Truth.lean`, 170 in the axiom
 proofs (now `Axioms/Numbers.lean` and `Axioms/Characters.lean`, and
-`axiomCarCons` in `Axioms/Logic.lean`) and 4 in `Rational.lean`. Almost all
-edits are mechanical:
+`axiomCarCons` in `Axioms/Logic.lean`) and 4 in `LeanTypes/Rational.lean`.
+Almost all edits are mechanical:
 
 - `evalTerm world a` becomes `evalTerm env world a`;
 - every theorem gains a binder `(env : PackageEnv)`, often through the
@@ -1190,7 +1190,7 @@ The audit trail and the reasoning are in `PILOT.md`.
      value (`evalTerm_int`, `evalTerm_rat`, `evalTerm_complex`).
 
   Check 2 cannot catch a misread value; only check 1 can.
-- **Implementation (part 2):** `ACL2Model/Pilot.lean`, in the namespace
+- **Implementation (part 2):** `ACL2Model/Examples/Pilot.lean`, in the namespace
   `ACL2.Model.Pilot`; findings in PILOT.md, section 8.
   - `makeListAc` uses well-founded recursion with
     `termination_by natMeasure n`. Proofs unfold it with its equation lemma
@@ -1199,7 +1199,7 @@ The audit trail and the reasoning are in `PILOT.md`.
     existing model file changed.
   - **Proof note:** core Lean's `grind` closes field arithmetic on `Rat`
     (such as `p · (q / (q · q)) = p / q`) without importing Mathlib's
-    tactics. So `Quoted.lean` and `Pilot.lean` need no new imports (compare
+    tactics. So `Quoted.lean` and `Examples/Pilot.lean` need no new imports (compare
     D22). Core's `Rat.num_divInt_den` and `Rat.divInt_eq_div` replace
     Mathlib's `Rat.num_div_den`.
 
@@ -1763,8 +1763,8 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
     hold in every environment, valid or not.
   - `Rat.add_comm_of_trueInModel` no longer takes a predicate or hypotheses
     about it: the assignment `ratAssignmentXY x y` is well-formed in every
-    environment, by `wellFormed_number` and `wellFormed_nil`. `Rational.lean`
-    now imports `WellFormedness.lean` for these two lemmas.
+    environment, by `wellFormed_number` and `wellFormed_nil`.
+    `LeanTypes/Rational.lean` now imports `WellFormedness.lean` for these two lemmas.
     `Rat.add_comm_from_model` uses the empty environment and dictionary.
   - Everywhere else, the argument `(WellFormed env)` was removed.
 - No proof idea changed.
@@ -1899,14 +1899,37 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 - **Shared lemma:** `Rat.natCast_num_toNat` is used by `Characters.lean` and
   `OrdinalWF.lean`. It is in `Numbers.lean`, because it is a fact about
   rational numbers, and both files import `Numbers.lean`.
-- **Imports:** other modules import the file they use: `Rational.lean` imports
-  `Numbers.lean`, `OrdinalWF.lean` imports `Numbers.lean` and `Ordinals.lean`,
-  and `Termination.lean` imports `Counts.lean`. `Soundness.lean` and
+- **Imports:** other modules import the file they use: `LeanTypes/Rational.lean`
+  imports `Numbers.lean`, `OrdinalWF.lean` imports `Numbers.lean` and
+  `Ordinals.lean`, and `Termination.lean` imports `Counts.lean`. `Soundness.lean` and
   `ACL2Lean/Instance.lean` use all the axioms, so they import `Axioms.lean`.
 - **Older decisions** use the new file names.
 - **Alternative:** keep one flat folder and only rename the files. Rejected: a
   folder shows which files belong together.
 - No theorem name, statement or proof changed.
+
+## D52. Where examples, Lean types and imported books go (2026-12-16)
+
+- **Chosen:**
+  - examples go in `ACL2Model/Examples/`. The pilot (D33) moves there, from
+    `ACL2Model/Pilot.lean` to `ACL2Model/Examples/Pilot.lean`;
+  - the connection between ACL2 values and Lean's own types goes in
+    `ACL2Model/LeanTypes/`: encoding a Lean value as an ACL2 value, and lemmas
+    saying that the operations agree (Layer 3 of PLAN.md). `Rational.lean` (D19)
+    moves there, from `ACL2Model/Rational.lean` to
+    `ACL2Model/LeanTypes/Rational.lean`. Files for `Nat`, `Int` and lists are
+    added when an import needs them;
+  - imported ACL2 books will go in a separate library, `ACL2Books/`, next to
+    `ACL2Model/`. It does not exist yet; its details are decided in Step 4.
+- **Why a folder for examples:** the pilot is an example, not part of the
+  model. `ACL2Model.lean` still imports it, so `lake build` keeps checking it.
+- **Why a folder for Lean types:** `Rational.lean` ends with a small example,
+  but it is more than an example: its encoding and lemmas are for later use.
+- **Why a separate library for books:** each imported theorem brings a trusted
+  axiom ("ACL2 proved this"). Keeping the books apart keeps `ACL2Model/` free
+  of such axioms.
+- The namespaces stay the same, and no theorem name, statement or proof
+  changed.
 
 ## Requirements for later sub-steps
 

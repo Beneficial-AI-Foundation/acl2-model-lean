@@ -3,7 +3,7 @@
 The pilot carries one real recursive ACL2 definition from its source to a
 Lean meaning that provably satisfies its exact Kestrel formula, and records
 what that takes. Part 1 (this audit trail and the design) has no Lean code;
-part 2 adds `ACL2Model/Pilot.lean` and the findings.
+part 2 adds `ACL2Model/Examples/Pilot.lean` and the findings.
 
 ## 1. The functions
 
@@ -336,7 +336,7 @@ are what connect it to ACL2.
 
 ## 8. Findings (part 2)
 
-**Result.** In `ACL2Model/Pilot.lean`, Lean checks the exact formulas of
+**Result.** In `ACL2Model/Examples/Pilot.lean`, Lean checks the exact formulas of
 section 4 (`zpDef`, `makeListAcDef`):
 - they are true for every valid environment, for `WellFormed env`, and for
   the dictionary `pilotWorld`;

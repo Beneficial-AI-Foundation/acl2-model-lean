@@ -91,10 +91,13 @@ In `ACL2Model/`:
 6. [`ACL2Lean/Instance.lean`](ACL2Model/ACL2Lean/Instance.lean): the relation
    to ACL2Lean.
 
-For a small example of the whole idea, see
-[`Rational.lean`](ACL2Model/Rational.lean). It starts from ACL2's axiom that
-addition is commutative, and derives the same fact about Lean's own rational
-numbers.
+For the connection to Lean's own rational numbers, see
+[`LeanTypes/Rational.lean`](ACL2Model/LeanTypes/Rational.lean). It ends with a
+small example: from ACL2's axiom that addition is commutative, it derives the
+same fact about Lean's rationals.
+
+For an example with two recursive functions that are not built in, see
+[`Examples/Pilot.lean`](ACL2Model/Examples/Pilot.lean).
 
 In `docs/`:
 
