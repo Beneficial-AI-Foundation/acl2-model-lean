@@ -354,18 +354,38 @@ it.
   axioms of the form `IsTheorem Φ φ`, in the files that the script writes.
 
 **Part 2: the theorem about ACL2 values** (`Theorems.lean`).
-- ☐ Lean meanings for `zp`, `nfix` and `make-list-ac`, supplied to the dictionary.
+- ✅ Lean meanings for `zp`, `nfix` and `make-list-ac`, supplied to the dictionary.
   - **Scope of D8:** D8 (define from meaning) applies to built-in
     functions. For the others, the translated body is transcribed. The
     proof that the meaning satisfies the exact Kestrel defining equation
     checks the transcription (D33).
-- ☐ The dictionary preserves well-formedness. Count the lines that this takes:
-  they are the cost of the filter (D54).
-- ☐ Prove that every formula in `Φ` is true in the model. Any hypothesis
-  that cannot be discharged stays visible in the Lean result.
-- ☐ The Layer 2 theorem, through soundness.
-- ☐ Audit with `#print axioms`: the only axiom used must be the Layer 0
-  claim (besides Lean's standard axioms).
+- ✅ The dictionary preserves well-formedness. The lines that this takes are the
+  cost of the filter (D54), measured below.
+- ✅ Every formula in `Φ` is true in the model, in every environment.
+- ✅ The Layer 2 theorem, through soundness: `len_makeListAc`. Its hypotheses are a
+  valid environment and well-formed `val` and `acc`.
+- ✅ Audit with `#print axioms`: the only axiom used is the Layer 0 claim (besides
+  Lean's standard axioms).
+
+**What the filter cost in Part 2,** in lines of Lean that are not empty and not
+comments:
+
+| | What | Lines |
+| --- | --- | --- |
+| a | preservation: `zp` 3, `nfix` 3, `make-list-ac` 12 | 18 |
+| b | the dictionary preserves well-formedness | 13 |
+| c | the assignment of the variables is well-formed | 5 |
+| c | a second version of the theorem, without the hypothesis on `n` | 14 |
+| c | other lines that state or pass on a hypothesis of the filter | 7 |
+| d | **not a cost of the filter:** termination of `make-list-ac` | 33 |
+
+- The four files have 216 such lines, with the checks.
+- The 14 lines are not a recurring cost. They were a choice about the statement:
+  without them, the theorem would also ask for a well-formed `n`.
+- So part of the cost is per theorem, and not only per function: the assignment, and
+  the hypotheses that are passed on. This part looks mechanical.
+- Part 3 adds the encodings of Lean's types and the link to `List.replicate`, which
+  also belong to d.
 
 **Part 3: the theorem about Lean's own types** (`Corollaries.lean`).
 People should be able to use it in other projects, so its statement does not

@@ -1966,10 +1966,13 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
   about validity and well-formedness disappear, and book functions need no
   preservation proof. Soundness was not tried.
 - **Why not now:**
-  - the cost of the filter is one preservation proof per imported function, not
-    per theorem. The two collections we start with have about 86 functions and
-    2,300 theorems (a rough count), and part of these proofs can probably be
-    automated;
+  - the cost of the filter is mostly per imported function: one preservation proof,
+    and its place in the proof about the dictionary. The two collections we start
+    with have about 86 functions (a rough count);
+  - there is also a smaller cost per theorem, about 12 lines in the first import:
+    the values of the variables have to be well-formed. The collections have about
+    2,300 theorems (a rough count), but this work looks the same each time, so it can
+    probably be automated. The measurements are in PLAN.md, Step 4, Part 2;
   - the dependent type means reworking about 8,300 lines that are already proved;
   - it would not remove the questions about packages. A symbol can stop existing
     when a book declares a new package, whichever design we use.
@@ -2007,6 +2010,14 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
   - GitHub writes every `Formulas.lean` again from the saved answers, and fails if
     anything differs, including `Φ` and the axiom. This needs no ACL2, so it does not
     check that the saved answers are really ACL2's. For that, run the script.
+- **The theorem about ACL2 values** (`Theorems.lean`):
+  - each book has its own dictionary, `world`, with only the functions it needs;
+  - a variable that can be any value gets no hypothesis if the theorem does not need
+    it. `len_makeListAc` has none on `n`: a value that is not an integer gives the
+    same results as `NIL`. `val` and `acc` keep theirs, because the axiom is about
+    well-formed values;
+  - the truth of the formulas of `Φ` is stated without `env.Valid`, as in D46,
+    because the proofs do not use it.
 
 ## Requirements for later sub-steps
 

@@ -1,0 +1,69 @@
+/-
+Copyright (C) 2026 Beneficial AI Foundation
+License: 3-clause BSD (https://spdx.org/licenses/BSD-3-Clause.html)
+-/
+
+--------------------------------------------------------------------------------
+
+import ACL2Model.WellFormedness
+
+--------------------------------------------------------------------------------
+
+/-!
+# The Function `NFIX`
+
+`(NFIX X)` turns any value into a natural number:
+it returns `X` if `X` is one, and 0 otherwise.
+The definition that ACL2 stores is
+
+`(IF (IF (INTEGERP X) (NOT (< X '0)) 'NIL) X '0)`
+
+and the Lean meaning is transcribed from it (D33).
+-/
+
+--------------------------------------------------------------------------------
+
+namespace ACL2.Books.ACL2Functions
+
+open ACL2.Model
+
+--------------------------------------------------------------------------------
+
+/-- `NFIX`: the argument if it is a natural number, and 0 otherwise. -/
+def nfix (x : Value) : Value :=
+  if (if Builtin.integerp x = .nil then .nil
+      else Builtin.not (Builtin.lessThan x (.number 0 0))) = .nil
+  then .number 0 0
+  else x
+
+/-- `NFIX` preserves well-formedness. -/
+theorem wellFormed_nfix (env : PackageEnv) (x : Value) (hx : WellFormed env x) :
+    WellFormed env (nfix x) :=
+  wellFormed_if _ x (.number 0 0) hx (wellFormed_number env 0 0)
+
+--------------------------------------------------------------------------------
+
+/-!
+## Checks
+
+The expected values come from running ACL2 8.7, with guard checking off.
+-/
+
+section Checks
+
+-- A natural number does not change.
+#guard nfix (.number 0 0) == .number 0 0
+#guard nfix (.number 3 0) == .number 3 0
+
+-- 0 for a negative number, a fraction, a complex number and non-numbers.
+#guard nfix (.number (-2) 0) == .number 0 0
+#guard nfix (.number (5/2) 0) == .number 0 0
+#guard nfix (.number 3 1) == .number 0 0
+#guard nfix (.string (asciiBytes "ABC")) == .number 0 0
+#guard nfix .nil == .number 0 0
+
+end Checks
+
+--------------------------------------------------------------------------------
+
+end ACL2.Books.ACL2Functions
