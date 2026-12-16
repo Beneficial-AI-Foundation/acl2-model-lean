@@ -34,10 +34,6 @@ Two consequences of this trust boundary:
 Everything else is proved in Lean: that the model satisfies `Φ`, that what is
 provable is true in the model, and that the typed Lean statement follows.
 
-This work grew out of
-[acl2Ax](https://github.com/Beneficial-AI-Foundation/acl2Ax), an earlier BAIF
-project that brings ACL2 theorems into Lean as axioms.
-
 ## Approach: four layers
 
 | Layer | What it is | Trusted or proved |
