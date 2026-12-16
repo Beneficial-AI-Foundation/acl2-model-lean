@@ -82,6 +82,17 @@ axioms yourself, after `lake build`:
 lake env lean Checks/Axioms.lean
 ```
 
+To use the model in a Lean file, import `ACL2Model`:
+
+```lean
+import ACL2Model
+
+#check @ACL2.Model.trueInModel_of_isTheorem
+```
+
+If this is in a file `Example.lean` in the main folder, you can run it with
+`lake env lean Example.lean`.
+
 ## Where to start reading
 
 In `ACL2Model/`:
@@ -103,15 +114,17 @@ For the connection to Lean's own rational numbers, see
 small example: from ACL2's axiom that addition is commutative, it derives the
 same fact about Lean's rationals.
 
-For an example with two recursive functions that are not built in, see
-[`Examples/Pilot.lean`](ACL2Model/Examples/Pilot.lean).
+For an example with functions that are not built in, see
+[`Examples/Pilot.lean`](ACL2Model/Examples/Pilot.lean): a recursive ACL2
+function, `make-list-ac`, and its stopping test, `zp`.
 
 In `docs/`:
 
 - [`PLAN.md`](docs/PLAN.md): the goal, the steps and their status.
 - [`DECISIONS.md`](docs/DECISIONS.md): the design decisions and their reasons.
 - [`AXIOMS.md`](docs/AXIOMS.md): the built-in axioms, one by one.
-- [`PILOT.md`](docs/PILOT.md): a trial with two recursive functions.
+- [`PILOT.md`](docs/PILOT.md): a trial with a recursive function and its
+  stopping test.
 - [`ACL2LEAN.md`](docs/ACL2LEAN.md): the relation to ACL2Lean, in detail.
 
 ## Credits
