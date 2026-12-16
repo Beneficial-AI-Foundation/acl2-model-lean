@@ -8,20 +8,34 @@ License: 3-clause BSD (https://spdx.org/licenses/BSD-3-Clause.html)
 import Lean.Elab.Command
 import Lean.Util.CollectAxioms
 import ACL2Model
+import ACL2Books
 
 --------------------------------------------------------------------------------
 
 /-!
-# Check of the Axioms Used by the Model
+# Check of the Axioms Used by the Model and by the Imported Books
 
 This file proves nothing. It looks at every theorem and definition
-of our modules (those whose name starts with `ACL2Model`),
-including the ones that Lean generates, and fails if one of them:
+of our modules, including the ones that Lean generates.
+
+In the model (the modules whose name starts with `ACL2Model`), it fails if one of them:
 
 - is itself an axiom, or
 - uses an axiom other than Lean's three standard ones,
   `propext`, `Classical.choice` and `Quot.sound`,
   directly or through anything it depends on.
+
+In the imported books (the modules whose name starts with `ACL2Books`),
+each theorem rests on an axiom that says "ACL2 proved this" (D55).
+Such an axiom is accepted only if:
+
+- it is in a module `ACL2Books.….Formulas`, which `scripts/extract_book.py` writes, and
+- its type is written as `IsTheorem Φ φ`, with Kestrel's `IsTheorem`.
+  A type that only unfolds to this is not accepted.
+
+The theorems and definitions of the books may use these axioms
+and Lean's three standard ones, and nothing else.
+The accepted axioms are printed, since they are what we trust.
 
 A successful build is not enough.
 Lean accepts a proof that contains `sorry`, with only a warning,
@@ -32,39 +46,64 @@ Lean does record which axioms each theorem uses
 
 Run it after `lake build`, since it reads the compiled files:
 `lake env lean Checks/Axioms.lean`.
-It is not part of the library, so `lake build` does not run it (D53).
+It is not part of the libraries, so `lake build` does not run it (D53).
 -/
 
 --------------------------------------------------------------------------------
 
 open Lean
 
-/-- The axioms that a theorem or definition of the model may use. -/
-def allowedAxioms : List Name :=
+/-- Lean's standard axioms, which every theorem and definition may use. -/
+def standardAxioms : List Name :=
   [``propext, ``Classical.choice, ``Quot.sound]
 
 /-- The most problems printed, since one `sorry` can affect many theorems. -/
 def maxShown : Nat := 30
 
-/-- What is wrong with the declaration `name`: one line per problem, none if it is fine. -/
-def problemsOf (module name : Name) : CoreM (Array String) := do
+/-- Is this a module of formulas, `ACL2Books.….Formulas`, written by the script? -/
+def isFormulasModule (module : Name) : Bool :=
+  (`ACL2Books).isPrefixOf module && module.getString! == "Formulas"
+    && module.components.length ≥ 3
+
+/-- Is this constant an axiom that we accept as "ACL2 proved this"? -/
+def isTrustedAxiom (module : Name) (info : ConstantInfo) : Bool :=
+  info matches .axiomInfo _ && isFormulasModule module
+    && info.type.isAppOfArity ``ACL2.Logic.IsTheorem 2
+
+/--
+What is wrong with the declaration `name`: one line per problem, none if it is fine.
+The list `trusted` has the axioms that are accepted besides Lean's standard ones.
+-/
+def problemsOf (trusted : List Name) (module name : Name) : CoreM (Array String) := do
   let shown := s!"{(privateToUserName? name).getD name} (in {module})"
   if (← getConstInfo name) matches .axiomInfo _ then
+    if trusted.contains name then return #[]
+    if isFormulasModule module then
+      return #[s!"{shown} is an axiom whose type is not of the form `IsTheorem Φ φ`"]
     return #[s!"{shown} is itself an axiom"]
-  let bad := (← collectAxioms name).filter (!allowedAxioms.contains ·)
+  let bad := (← collectAxioms name).filter (!(standardAxioms ++ trusted).contains ·)
   return bad.map fun ax =>
     if ax == ``sorryAx then s!"{shown} uses the axiom sorryAx: a proof is missing (`sorry`)"
     else s!"{shown} uses the axiom {ax}"
 
-run_cmd Elab.Command.liftCoreM do
+/--
+Check the modules of one library, those whose names start with `library`.
+Only a library with `hasTrustedAxioms` may have axioms that say "ACL2 proved this".
+-/
+def checkLibrary (library : Name) (hasTrustedAxioms : Bool) : CoreM Unit := do
   let env ← getEnv
+  let mut trusted : List Name := []
+  if hasTrustedAxioms then
+    for module in env.header.moduleNames, data in env.header.moduleData do
+      for name in data.constNames do
+        if isTrustedAxiom module (← getConstInfo name) then trusted := trusted ++ [name]
   let mut seen : NameSet := {}
   let mut theorems : Nat := 0
   let mut definitions : Nat := 0
   let mut others : Nat := 0
   let mut problems : Array String := #[]
   for module in env.header.moduleNames, data in env.header.moduleData do
-    unless (`ACL2Model).isPrefixOf module do continue
+    unless library.isPrefixOf module do continue
     for name in data.constNames do
       -- Lean repeats some of the lemmas it generates in several modules; count them once.
       if seen.contains name then continue
@@ -73,15 +112,24 @@ run_cmd Elab.Command.liftCoreM do
       | .thmInfo _ => theorems := theorems + 1
       | .defnInfo _ => definitions := definitions + 1
       | _ => others := others + 1
-      problems := problems ++ (← problemsOf module name)
+      problems := problems ++ (← problemsOf trusted module name)
   -- Finding nothing to check must not count as a success.
   if theorems == 0 then
-    throwError "The check of the axioms found no theorems in the modules of ACL2Model."
+    throwError "The check of the axioms found no theorems in the modules of {library}."
   unless problems.isEmpty do
     let lines := (problems.toList.take maxShown).map ("- " ++ ·)
     let rest :=
       if problems.size > maxShown then s!"\n… and {problems.size - maxShown} more" else ""
-    throwError "The check of the axioms failed: {problems.size} problem(s).\n\
+    throwError "The check of the axioms of {library} failed: {problems.size} problem(s).\n\
       {"\n".intercalate lines}{rest}"
-  logInfo s!"The check of the axioms passed: {theorems} theorems, {definitions} definitions \
-    and {others} other declarations\nuse only {", ".intercalate (allowedAxioms.map toString)}."
+  let also := if hasTrustedAxioms then " and the trusted axioms below" else ""
+  logInfo s!"The check of the axioms of {library} passed: {theorems} theorems, \
+    {definitions} definitions and {others} other declarations\n\
+    use only {", ".intercalate (standardAxioms.map toString)}{also}."
+  if hasTrustedAxioms then
+    logInfo s!"Trusted axioms, each saying \"ACL2 proved this\": {trusted.length}\n\
+      {"\n".intercalate (trusted.map fun name => s!"- {name}")}"
+
+run_cmd Elab.Command.liftCoreM (checkLibrary `ACL2Model (hasTrustedAxioms := false))
+
+run_cmd Elab.Command.liftCoreM (checkLibrary `ACL2Books (hasTrustedAxioms := true))

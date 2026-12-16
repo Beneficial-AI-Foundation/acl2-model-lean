@@ -32,3 +32,15 @@ jobs:
       # `lake build` also succeeds with a `sorry` or a new axiom; this step does not.
       - name: Check the axioms
         run: lake env lean Checks/Axioms.lean
+
+      # The files `Formulas.lean` contain our only axioms, so they must be exactly what
+      # the script writes from the saved answers of ACL2. They are deleted first, so that
+      # a file written by hand does not go unnoticed. This does not run ACL2.
+      - name: Check the generated formulas
+        run: |
+          find ACL2Books -name Formulas.lean -delete
+          find ACL2Books -name book.txt -print0 | sort -z | while IFS= read -r -d '' file; do
+            python3 scripts/extract_book.py --from-saved "$(dirname "$file")" || exit 1
+          done
+          git add --all ACL2Books
+          git diff --cached --exit-code -- ACL2Books

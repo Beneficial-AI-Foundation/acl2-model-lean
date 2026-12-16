@@ -1939,6 +1939,7 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
     Kestrel's package;
   - no theorem or definition of our modules is an axiom, or uses an axiom other
     than `propext`, `Classical.choice` and `Quot.sound` (`Checks/Axioms.lean`).
+    *Extended for the imported books:* see D55.
 - **Why the check of the axioms is separate from the build:** the build also
   succeeds when a proof contains `sorry` (only a warning) or when a new `axiom`
   is added (no warning). The check is a separate file, outside the library,
@@ -1995,6 +1996,15 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
   `COMMON-LISP` (978 symbols instead of 973), so these five have another home
   package there. The first theorem and its definitions use none of them, and the
   script stops if it meets one.
+- **The context `Φ`** has the definitions that the theorem needs and that are not
+  built in. The reasons, for each theorem, are in `IMPORTS.md`.
+- **The trusted axioms are checked in two ways,** locally and on GitHub:
+  - `Checks/Axioms.lean` accepts an axiom in `ACL2Books/` only in a module
+    `ACL2Books.….Formulas`, and only if its type is written as `IsTheorem Φ φ`. It
+    prints the accepted ones. The rule for `ACL2Model/` is the same as before (D53);
+  - GitHub writes every `Formulas.lean` again from the saved answers, and fails if
+    anything differs, including `Φ` and the axiom. This needs no ACL2, so it does not
+    check that the saved answers are really ACL2's. For that, run the script.
 
 ## Requirements for later sub-steps
 

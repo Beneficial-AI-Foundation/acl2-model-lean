@@ -1,0 +1,11 @@
+# What to extract from this book. Read by scripts/extract_book.py.
+# "book" is the path of the book in ACL2's folder of books, without ".lisp".
+# A "definition" may come from the book or, as here, from ACL2 itself.
+
+book kestrel/lists-light/make-list-ac
+
+theorem ACL2::LEN-OF-MAKE-LIST-AC
+
+definition ACL2::ZP
+definition ACL2::NFIX
+definition ACL2::MAKE-LIST-AC

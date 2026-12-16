@@ -29,8 +29,12 @@ This project builds on it.
   an instance of it, and our soundness theorem also follows from theirs, which
   checks the inference rules a second time.
 
-The proofs have no `sorry`, and use only Lean's standard axioms (`propext`,
-`Classical.choice` and `Quot.sound`).
+The proofs of the model have no `sorry`, and use only Lean's standard axioms
+(`propext`, `Classical.choice` and `Quot.sound`).
+
+Theorems from ACL2's books are imported in a separate library, `ACL2Books/`,
+which has just started. Each one rests on one more axiom, which says that ACL2
+proved it. The model does not use these axioms.
 
 The soundness theorem, in `ACL2Model/Soundness.lean`:
 
@@ -71,11 +75,12 @@ lake build
 ```
 
 The first command downloads a compiled version of Mathlib. The second one
-builds the whole model and checks all the proofs. Kestrel's formalization is
+builds the model and the imported books, and checks all the proofs. Kestrel's formalization is
 downloaded automatically, at the revision given in `lakefile.toml`.
 
-After every push to `master`, GitHub runs this build, and then checks that the
-proofs use no axioms other than Lean's standard ones. To run the check of the
+After every push to `master`, GitHub runs this build, and then checks the axioms:
+the model uses only Lean's standard ones, and the imported books only those and
+the ones that say "ACL2 proved this", which are listed. To run the check of the
 axioms yourself, after `lake build`:
 
 ```bash
@@ -123,6 +128,7 @@ In `docs/`:
 - [`PLAN.md`](docs/PLAN.md): the goal, the steps and their status.
 - [`DECISIONS.md`](docs/DECISIONS.md): the design decisions and their reasons.
 - [`AXIOMS.md`](docs/AXIOMS.md): the built-in axioms, one by one.
+- [`IMPORTS.md`](docs/IMPORTS.md): for each imported theorem, what we trust and why.
 - [`PILOT.md`](docs/PILOT.md): a trial with a recursive function and its
   stopping test.
 - [`ACL2LEAN.md`](docs/ACL2LEAN.md): the relation to ACL2Lean, in detail.

@@ -1,6 +1,6 @@
 name = "acl2-model"
 version = "0.1.0"
-defaultTargets = ["ACL2Model"]
+defaultTargets = ["ACL2Model", "ACL2Books"]
 
 [leanOptions]
 autoImplicit = false
@@ -12,3 +12,6 @@ rev = "130d6c3f805bdca46df8dc770a768152c44f7cd4"
 
 [[lean_lib]]
 name = "ACL2Model"
+
+[[lean_lib]]
+name = "ACL2Books"

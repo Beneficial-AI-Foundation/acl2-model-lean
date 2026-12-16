@@ -344,13 +344,13 @@ it.
 - ✅ Access to ACL2: version 8.7, installed with Homebrew. It proves the three
   theorems of the book, and its stored definitions of `zp` and `make-list-ac`
   are the ones that the pilot recorded (check 1 of `PILOT.md`, section 7).
-- ☐ One script for all books, `scripts/extract_book.py`. It runs ACL2 on a book,
+- ✅ One script for all books, `scripts/extract_book.py`. It runs ACL2 on a book,
   saves ACL2's answers, and writes the Lean file with the formulas.
-- ☐ The audit trail: the book, ACL2's stored (translated) form of the theorem and
+- ✅ The audit trail: the book, ACL2's stored (translated) form of the theorem and
   of the definitions, the Kestrel formula `φ` and the context `Φ`.
-- ☐ The Layer 0 axiom `IsTheorem Φ φ`, where `Φ` has the definitions of `zp`,
-  `nfix` and `make-list-ac`.
-- ☐ The check of the axioms (D53) also covers `ACL2Books/`. It accepts there only
+- ✅ The Layer 0 axiom `IsTheorem Φ φ`, where `Φ` has the definitions of `zp`,
+  `nfix` and `make-list-ac`. Why this `Φ` is enough is in `IMPORTS.md`.
+- ✅ The check of the axioms (D53) also covers `ACL2Books/`. It accepts there only
   axioms of the form `IsTheorem Φ φ`, in the files that the script writes.
 
 **Part 2: the theorem about ACL2 values** (`Theorems.lean`).
