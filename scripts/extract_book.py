@@ -9,7 +9,8 @@ Extract theorems and definitions from an ACL2 book, as Lean formulas.
 
 The folder has a file `book.txt`, which says what to extract. The script:
 
-1. copies the book to a temporary folder, and lets ACL2 certify it there;
+1. checks that ACL2 does not know the theorems before it loads the book,
+   copies the book to a temporary folder, and lets ACL2 certify it there;
 2. asks ACL2 for the theorems and definitions, and saves the answers,
    as ACL2 prints them, in `acl2-output.txt`;
 3. writes `Formulas.lean` from `book.txt` and `acl2-output.txt`.
@@ -105,7 +106,29 @@ def books_folder():
     return Path(shutil.which("acl2")).resolve().parent.parent / "libexec/books"
 
 
-def ask_acl2(book, questions):
+def answers_in(output, count):
+    """What ACL2 printed after each of the `count` questions asked from the empty package."""
+    # Before the first prompt come the preparations; after the last one, "Bye.".
+    answers = output.split(PROMPT)[1:-1]
+    if len(answers) != count:
+        stop(f"expected {count} answers from ACL2, not {len(answers)}:\n{output}")
+    return answers
+
+
+def check_new(book, theorems, folder):
+    """
+    Stop if ACL2 knows one of the theorems without the book: then it is not from the book.
+    The definitions are not checked, since they may come from ACL2 itself.
+    """
+    questions = questions_for(theorems, [])[1:]
+    output = run_acl2(['(defpkg "EMPTYPK" nil)', '(in-package "EMPTYPK")'] + questions, folder)
+    for name, answer in zip(theorems, answers_in(output, len(questions))):
+        # ACL2 answers NIL for a name that it does not know.
+        if answer.strip() != "COMMON-LISP::NIL":
+            stop(f"{name} is not from the book {book}: ACL2 already knows it without the book")
+
+
+def ask_acl2(book, theorems, questions):
     """Certify a copy of the book, ask the questions, and return the text to save."""
     if shutil.which("acl2") is None:
         stop("acl2 is not installed")
@@ -116,6 +139,7 @@ def ask_acl2(book, questions):
     with tempfile.TemporaryDirectory() as temporary:
         copy = Path(temporary) / source.name
         shutil.copyfile(source, copy)
+        check_new(book, theorems, temporary)
         checksum = hashlib.sha256(copy.read_bytes()).hexdigest()
         # ACL2 exits normally even when a proof fails; it writes the certificate only on success.
         log = run_acl2([f'(certify-book "{name}")'], temporary)
@@ -123,10 +147,7 @@ def ask_acl2(book, questions):
             stop(f"ACL2 did not certify the book:\n{log}")
         output = run_acl2([f'(include-book "{name}")', '(defpkg "EMPTYPK" nil)',
                            '(in-package "EMPTYPK")'] + questions, temporary)
-    # Before the first prompt come the preparations; after the last one, "Bye.".
-    answers = output.split(PROMPT)[1:-1]
-    if len(answers) != len(questions):
-        stop(f"expected {len(questions)} answers from ACL2, not {len(answers)}:\n{output}")
+    answers = answers_in(output, len(questions))
     saved = (f"; ACL2's answers about the book {book}.\n"
              "; Saved by scripts/extract_book.py; the answers are as ACL2 printed them.\n"
              f"; SHA-256 of {source.name}: {checksum}\n\n")
@@ -415,7 +436,7 @@ def main():
     book, theorems, definitions = read_book_file(folder)
     questions = questions_for(theorems, definitions)
     output_file = folder / "acl2-output.txt"
-    saved = output_file.read_text() if options.from_saved else ask_acl2(book, questions)
+    saved = output_file.read_text() if options.from_saved else ask_acl2(book, theorems, questions)
     checksum, answers = read_answers(saved, book, questions)
     namespace = ".".join(("ACL2.Books",) + folder.relative_to(ROOT / "ACL2Books").parts)
     lean = write_lean(namespace, book, theorems, definitions, checksum, answers)

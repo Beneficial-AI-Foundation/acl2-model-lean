@@ -1998,6 +1998,8 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
   script stops if it meets one.
 - **The context `Φ`** has the definitions that the theorem needs and that are not
   built in. The reasons, for each theorem, are in `IMPORTS.md`.
+- **A theorem must come from its book.** The script stops if ACL2 already knows the
+  theorem before it loads the book. Definitions may come from ACL2 itself, as here.
 - **The trusted axioms are checked in two ways,** locally and on GitHub:
   - `Checks/Axioms.lean` accepts an axiom in `ACL2Books/` only in a module
     `ACL2Books.….Formulas`, and only if its type is written as `IsTheorem Φ φ`. It

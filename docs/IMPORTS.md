@@ -109,13 +109,23 @@ ACL2 checked it. Call an integer that is not negative a natural number.
   the negative integer `x - 1`.
 - *So, for a natural `a ≥ x`, `a - x` is a natural:* it is `a + (1 - x) - 1`.
 - *Claim: there are no integer `x` and naturals `a` and `k` with `0 < x < 1` and
-  `1 = a + k·x`.* By induction on the pair `(x, a)`, where `x` counts first (the ordinal
-  `ω·x + a`):
-  - if `a = 0`, then `1 = k·x`. The numerator of 0 is 0, and `axiomLowestTerms` with
-    `N` = the denominator of 0 gives that this denominator is 1. The same axiom with
-    `N = x` then gives `x = 1`, which is impossible;
-  - if `a ≥ x`, take `a - x` and `k + 1`, with the same `x`;
-  - if `0 < a < x`, take `a` as the new `x`, with `1` and `0` as the new `a` and `k`.
+  `1 = a + k·x`.* By induction. The measure is the ordinal `ω·x + a`, which ACL2 writes
+  `((1 . x) . a)`: its exponent is 1, its coefficient `x` is a positive integer, and its
+  tail `a` is a natural, as `axiomOPDef` requires. `O<` compares the coefficients first,
+  and then the tails (`axiomOLessThanDef`).
+  - If `a ≥ x`, take `a - x` and `k + 1`, with the same `x`. The coefficient stays the
+    same, and the tail gets smaller.
+  - If `0 < a < x`, take `a` as the new `x`, with `1` and `0` as the new `a` and `k`. The
+    coefficient gets smaller.
+  - If `a = 0`, then `1 = k·x`. Apply `axiomLowestTerms` twice, both times to the rational
+    0. Its numerator is 0, because 0 is its numerator divided by its denominator, which
+    is positive (`axiomRationalImplies1`, `axiomRationalImplies2`). The axiom says that a
+    positive integer `N` is 1 if the numerator is `N·R` and the denominator is `N·Q`, for
+    integers `R` and `Q`.
+    - First, `N` is the denominator of 0, with `R = 0` and `Q = 1`. So the denominator
+      is 1.
+    - Then, `N` is `x`, with `R = 0` and `Q = k`, since the denominator is `1 = k·x`. So
+      `x = 1`, which is impossible.
 - With `a = 1` and `k = 0`, the claim says that there is no such `x`.
 
 ### The whole argument, in short
