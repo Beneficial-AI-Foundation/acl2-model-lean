@@ -5,7 +5,7 @@ License: 3-clause BSD (https://spdx.org/licenses/BSD-3-Clause.html)
 
 --------------------------------------------------------------------------------
 
-import ACL2Model.CountAxioms
+import ACL2Model.Axioms.Counts
 
 --------------------------------------------------------------------------------
 

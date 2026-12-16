@@ -121,7 +121,7 @@ Logic".
 
 - **Chosen:** each built-in, such as `natp` or `implies`, is a Lean function
   written from what it means on values, not a transcription of its defining
-  axiom in `Axioms.lean`. The functions live in `ACL2.Model.Builtin` and are
+  axiom in Kestrel's `Axioms.lean`. The functions live in `ACL2.Model.Builtin` and are
   named after Kestrel's `call...` abbreviations (`callLessThan` becomes
   `Builtin.lessThan`). `IF` is `Builtin.«if»`, because `if` is a Lean keyword.
 - **Alternative:** define, for example, `natp x` as
@@ -264,8 +264,9 @@ Logic".
 
 ## D16. How built-in axioms are stated as true in the model
 
-- **Chosen:** each built-in axiom gets one theorem in `ACL2Model/Axioms.lean`, named
-  `trueInModel_<axiom>`, about Kestrel's own definition (no restatement):
+- **Chosen:** each built-in axiom gets one theorem in the folder
+  `ACL2Model/Axioms/` (one file per topic since D51), named `trueInModel_<axiom>`,
+  about Kestrel's own definition (no restatement):
   - a formula axiom `φ` as `TrueInModel wellFormed world φ`;
   - a term axiom `t` as `TrueInModel wellFormed world (.neq t constNil)`,
     the formula that Kestrel's `fromBuiltinTermAxiom` rule makes provable.
@@ -314,9 +315,9 @@ Logic".
   form "for every predicate" can hold. The earlier axioms stay in their
   general form, which gives the `WellFormed env` form by instantiation.
 - **Where (sub-step 12, part 4):** the axioms of sub-step 12 are proved in a
-  separate file, `ACL2Model/SymbolAxioms.lean`, which imports `Quoted.lean` and
-  `WellFormedness.lean`. `Axioms.lean` does not import them, so its proofs are
-  not affected by their simp lemmas (D31).
+  separate file, `ACL2Model/Axioms/Symbols.lean`, which imports `Quoted.lean` and
+  `WellFormedness.lean`. `Axioms/Numbers.lean` and `Axioms/Characters.lean` do
+  not import them, so their proofs are not affected by their simp lemmas (D31).
 - **Results (sub-step 12, part 4):** the first 15 axioms of sub-step 12 are
   proved, with the same axioms. No definition needed to change. None of the 15
   proofs uses `Valid env` or well-formedness: they would hold for every
@@ -327,15 +328,15 @@ Logic".
   `axiomNoDuplicatespEqPkgImports` uses `Valid env` (V2), and
   `axiomInternInPackageOfSymbolSymbolName` uses `WellFormed env` of `X`.
 - **Results (sub-step 13, part 2):** the 18 axioms about logic, types and
-  pairs are proved in `ACL2Model/LogicAxioms.lean`, in the sub-step 12 form and
+  pairs are proved in `ACL2Model/Axioms/Logic.lean`, in the sub-step 12 form and
   with the same axioms. No definition needed to change, and none of the 18
   proofs uses `Valid env` or well-formedness (D35).
 - **Results (sub-step 14, part 2):** the 6 axioms about lengths and counts are
-  proved in `ACL2Model/CountAxioms.lean`, in the same form and with the same
+  proved in `ACL2Model/Axioms/Counts.lean`, in the same form and with the same
   axioms. No definition needed to change, and none of the 6 proofs uses
   `Valid env` or well-formedness (D37).
 - **Results (sub-step 15, part 2):** the last 11 axioms (ordinals and bad
-  atoms) are proved in `ACL2Model/OrdinalAxioms.lean`, in the same form and with
+  atoms) are proved in `ACL2Model/Axioms/Ordinals.lean`, in the same form and with
   the same axioms, so all 120 built-in axioms (129 since D47) are now proved. No definition
   needed to change, and none of the 11 proofs uses `Valid env` or
   well-formedness (D40).
@@ -352,7 +353,7 @@ Logic".
   any `LinearOrder` cannot be used for `Rat` at all.
 - **Chosen:** in sub-steps 6 and 7, core lemmas stated for `Rat` directly
   (`Rat.not_lt`, `Rat.add_comm`, `Rat.add_zero`, `Rat.zero_add`). Since
-  sub-step 8, `Axioms.lean` imports Mathlib tactics (D22), which bring
+  sub-step 8, `Axioms/Numbers.lean` imports Mathlib tactics (D22), which bring
   Mathlib's structures on `ℚ`; its general lemmas then apply, and the core
   ones are needed only where we chose them (`Rat.add_comm`).
 - **Alternative:** convert between the two instances explicitly.
@@ -405,7 +406,7 @@ Logic".
   these hypotheses itself (`wellFormed_number`, `wellFormed_nil`), so it takes
   only `env`, `world` and the truth of the axiom.
 - **Where:** the typed theorems are in `Rational.lean`, which therefore imports
-  `Axioms.lean`. *Alternative:* a separate file for typed theorems; deferred
+  `Axioms/Numbers.lean`. *Alternative:* a separate file for typed theorems; deferred
   until there are more of them (Layer 3).
 
 ## D20. The arithmetic operations of sub-step 8
@@ -448,7 +449,7 @@ Logic".
 
 ## D22. Mathlib tactics in the proofs of axioms
 
-- **Chosen:** `Axioms.lean` imports `Mathlib.Tactic.Ring` and
+- **Chosen:** `Axioms/Numbers.lean` imports `Mathlib.Tactic.Ring` and
   `Mathlib.Tactic.Linarith`. Each algebraic
   axiom reduces to two identities on `ℚ` (real and imaginary parts), which
   `ring` proves; `nlinarith` proves that `a² + b² = 0` forces `a = b = 0`.
@@ -504,17 +505,18 @@ Logic".
   number it names, without a case split on every variable. A term
   axiom then becomes a statement about rationals, proved by cases on the kind
   of each value, `linarith`, or a split on signs.
-- **Local tactic macros in `Axioms.lean`:** `simp_numbers` (the `simp` set for
+- **Local tactic macros in `Axioms/Numbers.lean`:** `simp_numbers` (the `simp` set for
   the number predicates and arithmetic) and `sign_cases q` (split on `q < 0`,
   `q = 0`, `0 < q`, giving `simp` the facts that decide each comparison with 0).
   Part 3 added `simp_parts`, the same for the number parts, and sub-step 10
-  added `simp_chars` and `simp_char_values` (the latter also unfolds `IF`,
-  `NOT`, `EQUAL` and `<`, for axioms that compare values). All are
-  `local`, so files that import `Axioms.lean` do not get these tactic names;
+  added, in `Axioms/Characters.lean`, `simp_chars` and `simp_char_values` (the
+  latter also unfolds `IF`, `NOT`, `EQUAL` and `<`, for axioms that compare
+  values). All are
+  `local`, so files that import these two do not get these tactic names;
   if a later file needs them, they move to a shared file then.
-  `SymbolAxioms.lean` (sub-step 12) has its own local macro, `simp_symbols`,
-  `LogicAxioms.lean` (sub-step 13) has `simp_logic`, and
-  `OrdinalAxioms.lean` (sub-step 15) has `simp_ordinals`.
+  `Axioms/Symbols.lean` (sub-step 12) has its own local macro, `simp_symbols`,
+  `Axioms/Logic.lean` (sub-step 13) has `simp_logic`, and
+  `Axioms/Ordinals.lean` (sub-step 15) has `simp_ordinals`.
 - **`Term.let`:** Kestrel's `LET` is substitution (`Term.subst`), which is
   defined by well-founded recursion and is irreducible, so `rfl` and `decide`
   cannot compute it. `axiomCompletionOfLessThan_eq` states the axiom with its
@@ -534,7 +536,7 @@ Logic".
 
 - **Chosen:** `axiomLowestTerms` (a positive integer that divides both the
   numerator and the denominator of a rational is 1) is proved from the lemma
-  `Rat.eq_one_of_dvd_num_den` in `Axioms.lean`. Its proof: integers in the
+  `Rat.eq_one_of_dvd_num_den` in `Axioms/Numbers.lean`. Its proof: integers in the
   model are rationals with denominator 1, so they are Lean integers
   (`Rat.den_eq_one_iff`); the two equations then hold between integers; so
   `|n|` divides both `|num|` and `den`, hence their gcd; that gcd is 1 because
@@ -814,8 +816,10 @@ must not be able to change `INTERN-IN-PACKAGE-OF-SYMBOL`.
   that `world` interprets them correctly.
 
 **Estimated change for option (a).** The name `world` occurs about 300
-times: about 100 in `Evaluation.lean`, 25 in `Truth.lean`, 170 in
-`Axioms.lean` and 4 in `Rational.lean`. Almost all edits are mechanical:
+times: about 100 in `Evaluation.lean`, 25 in `Truth.lean`, 170 in the axiom
+proofs (now `Axioms/Numbers.lean` and `Axioms/Characters.lean`, and
+`axiomCarCons` in `Axioms/Logic.lean`) and 4 in `Rational.lean`. Almost all
+edits are mechanical:
 
 - `evalTerm world a` becomes `evalTerm env world a`;
 - every theorem gains a binder `(env : PackageEnv)`, often through the
@@ -1001,7 +1005,7 @@ environment. Throughout, a symbol with home package `P` has package name `P`.
     check behind `Valid`;
   - `WellFormedness.lean` holds non-vacuity and preservation.
 
-  Both are separate from `Axioms.lean`, so the slow distinctness proof is
+  Both are separate from the axiom proofs (`Axioms/`), so the slow distinctness proof is
   built once and not again when the axiom proofs change.
 - **The check behind `Valid`:** `PackageEnv.DeclaredOk env` is decidable. It
   requires V1–V3 for each declared row, and V4 for the declared names.
@@ -1108,7 +1112,7 @@ environment. Throughout, a symbol with home package `P` has package name `P`.
 ## D32. The last 15 axioms of sub-step 12 (part 5)
 
 - **Statement:** as in D31, for every `env` with `Valid env`, for
-  `WellFormed env`, and for every `world`, in `ACL2Model/SymbolAxioms.lean`.
+  `WellFormed env`, and for every `world`, in `ACL2Model/Axioms/Symbols.lean`.
 - **Which hypotheses are really used:**
   - `axiomNoDuplicatespEqPkgImports` uses `Valid env`: V2 says the names a
     package imports are distinct. Without it, a declared package could
@@ -1220,8 +1224,8 @@ The audit trail and the reasoning are in `PILOT.md`.
 
 ## D35. The axioms of logic, types and pairs (sub-step 13, part 2)
 
-- **Where:** `ACL2Model/LogicAxioms.lean`, which imports `Truth.lean`,
-  `Quoted.lean` and `WellFormedness.lean`, like `SymbolAxioms.lean` (D31).
+- **Where:** `ACL2Model/Axioms/Logic.lean`, which imports `Truth.lean`,
+  `Quoted.lean` and `WellFormedness.lean`, like `Axioms/Symbols.lean` (D31).
 - **Statement:** as in D16 and D31, for every `env` with `Valid env`, for
   `WellFormed env`, and for every `world`. The 11 formula axioms are stated
   as Kestrel's formulas themselves, and the 7 term axioms as `t ≠ NIL`.
@@ -1286,8 +1290,8 @@ The audit trail and the reasoning are in `PILOT.md`.
 
 ## D37. The axioms of lengths and counts (sub-step 14, part 2)
 
-- **Where:** `ACL2Model/CountAxioms.lean`, which imports `Truth.lean`,
-  `Quoted.lean` and `WellFormedness.lean`, like `LogicAxioms.lean` (D35).
+- **Where:** `ACL2Model/Axioms/Counts.lean`, which imports `Truth.lean`,
+  `Quoted.lean` and `WellFormedness.lean`, like `Axioms/Logic.lean` (D35).
 - **Statement:** as in D16, D31 and D35. The five definition axioms are
   formulas; `axiomAcl2CountType` is a term, stated as `t ≠ NIL`.
 - **No proof uses `Valid env` or well-formedness.** None of these functions
@@ -1321,7 +1325,7 @@ The audit trail and the reasoning are in `PILOT.md`.
   `Builtin.binaryPlus_number`, `Builtin.integerAbs_intCast` and
   `Builtin.lenNat_listOfCharacters`.
   `Builtin.binaryPlus_number` is a global `@[simp]` lemma, so every later
-  `simp` call in a file that imports `CountAxioms.lean` will use it: `BINARY-+`
+  `simp` call in a file that imports `Axioms/Counts.lean` will use it: `BINARY-+`
   of two numbers is rewritten to the number with the summed parts.
 - **Core lemmas instead of Mathlib:** `simp` here does not know
   `x + 0 = x` on `Rat` without Mathlib's instances (D17), so the proofs pass
@@ -1330,7 +1334,7 @@ The audit trail and the reasoning are in `PILOT.md`.
 
 ## D38. Termination lemmas (sub-step 14, part 3)
 
-- **Where:** `ACL2Model/Termination.lean`, which imports `CountAxioms.lean`.
+- **Where:** `ACL2Model/Termination.lean`, which imports `Axioms/Counts.lean`.
 - **What:** `ACL2-COUNT` decreases in the two recursion patterns used so far:
   - `Builtin.acl2CountNat_decreases_of_pos`: if `(INTEGERP N)` and
     `(< 0 N)` are true, which is exactly when `(ZP N)` is `NIL`, then
@@ -1416,8 +1420,8 @@ The audit trail and the reasoning are in `PILOT.md`.
 
 ## D40. The axioms of ordinals and bad atoms (sub-step 15, part 2)
 
-- **Where:** `ACL2Model/OrdinalAxioms.lean`, which imports `Truth.lean`,
-  `Quoted.lean` and `WellFormedness.lean`, like the other axiom files.
+- **Where:** `ACL2Model/Axioms/Ordinals.lean`, which imports `Truth.lean`,
+  `Quoted.lean` and `WellFormedness.lean`, like `Axioms/Symbols.lean` (D31).
 - **Statement:** as in D16 and D31. The seven definition axioms are formulas;
   the four `BAD-ATOM<=` axioms are terms, stated as `t ≠ NIL`.
 - **No proof uses `Valid env` or well-formedness.** None of these functions
@@ -1446,16 +1450,16 @@ The audit trail and the reasoning are in `PILOT.md`.
   `@[simp]`), `Builtin.oLessThan_of_not_cons`,
   `Builtin.oLessThan_cons_of_not_cons` and `Builtin.oLessThan_cons_cons`.
   `Value.nil_ne_t` is a global `@[simp]` lemma, so every later `simp` call
-  in a file that imports `OrdinalAxioms.lean` will use it, as D37 says for
+  in a file that imports `Axioms/Ordinals.lean` will use it, as D37 says for
   `Builtin.binaryPlus_number`.
 - **Local macro:** `simp_ordinals` (D24).
 - **No definition changed.**
 
 ## D41. Milestone M3 and closing Step 2 (sub-step 15, part 3)
 
-- **Where:** `ACL2Model/AllAxioms.lean`, which imports the five files that
-  prove axioms (`Axioms.lean`, `SymbolAxioms.lean`, `LogicAxioms.lean`,
-  `CountAxioms.lean`, `OrdinalAxioms.lean`).
+- **Where:** `ACL2Model/Axioms.lean`, which imports the files that prove
+  axioms, in `ACL2Model/Axioms/` (`Numbers.lean`, `Characters.lean`,
+  `Symbols.lean`, `Logic.lean`, `Counts.lean`, `Ordinals.lean`; D51).
 - **Statement**, in the exact form of the two built-in axiom rules of
   `IsTheorem`, for every `env` with `Valid env` and every `world`:
   - `trueInModel_formulaAxioms`: `∀ φ ∈ formulaAxioms, TrueInModel
@@ -1467,7 +1471,7 @@ The audit trail and the reasoning are in `PILOT.md`.
   `forall_eq_or_imp` and `forall_eq` turns each statement into a
   conjunction with one conjunct per member, in the order of Kestrel's set.
   The conjunction is then given member by member by the existing theorems:
-  the 55 from `Axioms.lean`, stated for every predicate, applied to
+  the 55 proved up to sub-step 10, stated for every predicate, applied to
   `WellFormed env`; the other 65 applied to `env`, `hValid` and `world`.
   No axiom is restated and no decision procedure is used; each file
   compiles in about 2 seconds.
@@ -1483,14 +1487,14 @@ The audit trail and the reasoning are in `PILOT.md`.
   (`preservesWellFormed`), all in `WellFormedness.lean`. The only missing
   piece was a corollary that discharges these hypotheses of
   `trueInModel_subst` for the concrete model: `trueInModel_subst_wellFormed`,
-  added to `AllAxioms.lean`. Its one remaining hypothesis is that the world
+  added to `ACL2Model/Axioms.lean`. Its one remaining hypothesis is that the world
    preserves well-formedness, which is proved per book (as
   `pilotWorld_preserves` is for the pilot).
 - **Step 2 is done:** all 120 built-in axioms (129 since D47) are true in the model.
 
 ## D42. Soundness of the rules other than induction (Step 3, part 1)
 
-- **Where:** `ACL2Model/Soundness.lean`, which imports `AllAxioms.lean`. One
+- **Where:** `ACL2Model/Soundness.lean`, which imports `ACL2Model/Axioms.lean`. One
   lemma `sound_<rule>` per rule of `IsTheorem` except `induction` (M4).
 - **Statement:** each lemma says "if the premises are true in the model, so
   is the conclusion", with truth meaning `TrueInModel (WellFormed env) env
@@ -1753,7 +1757,8 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
   result uses `WellFormed env`, and the only other use was `fun _ => True` in
   `Rat.add_comm_from_model`. Two notions of "well-formed" were confusing.
 - **What changed:**
-  - The 55 axiom theorems of `Axioms.lean` now take `env` and `world` only.
+  - The 55 axiom theorems proved up to sub-step 10 (`Axioms/Numbers.lean`,
+    `Axioms/Characters.lean` and `axiomCarCons`) now take `env` and `world` only.
     Their proofs start with `intro a _` and never use well-formedness, so they
     hold in every environment, valid or not.
   - `Rat.add_comm_of_trueInModel` no longer takes a predicate or hypotheses
@@ -1867,6 +1872,41 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 - **Alternatives:** stay inside a copy of Kestrel's repository (D1), which
   mixes the two works and needs merges for each update; or keep Kestrel's code
   as a Git submodule, which Lake handles less directly than a dependency.
+
+## D51. One folder for the axiom proofs, one file per topic (2026-12-16)
+
+- **Chosen:** the proofs of the 129 built-in axioms are in `ACL2Model/Axioms/`,
+  and `ACL2Model/Axioms.lean` collects them into the two theorems of D41.
+
+  | File | Axioms | Before |
+  | --- | --- | --- |
+  | `Axioms.lean` | all 129, collected | `AllAxioms.lean` |
+  | `Axioms/Numbers.lean` | 44 | `Axioms.lean` |
+  | `Axioms/Characters.lean` | 10 | `Axioms.lean` |
+  | `Axioms/Logic.lean` | 27 | `LogicAxioms.lean`; `axiomCarCons` from `Axioms.lean` |
+  | `Axioms/Counts.lean` | 6 | `CountAxioms.lean` |
+  | `Axioms/Ordinals.lean` | 11 | `OrdinalAxioms.lean` |
+  | `Axioms/Symbols.lean` | 31 | `SymbolAxioms.lean` |
+
+- **Why:** the old names were unclear. `Axioms.lean` held only 55 of the 129
+  axioms, mostly about numbers, and `AllAxioms.lean` collected them all. Now
+  `Axioms.lean` really means all the axioms.
+- **Two forms of statement remain.** The axioms of `Numbers.lean` and
+  `Characters.lean`, and `axiomCarCons`, take only `env` and `world` (D46); the
+  others also take `env.Valid` (D16). In `Logic.lean`, which includes that
+  hypothesis in every theorem, `omit _hValid in` keeps it out of
+  `trueInModel_axiomCarCons`.
+- **Shared lemma:** `Rat.natCast_num_toNat` is used by `Characters.lean` and
+  `OrdinalWF.lean`. It is in `Numbers.lean`, because it is a fact about
+  rational numbers, and both files import `Numbers.lean`.
+- **Imports:** other modules import the file they use: `Rational.lean` imports
+  `Numbers.lean`, `OrdinalWF.lean` imports `Numbers.lean` and `Ordinals.lean`,
+  and `Termination.lean` imports `Counts.lean`. `Soundness.lean` and
+  `ACL2Lean/Instance.lean` use all the axioms, so they import `Axioms.lean`.
+- **Older decisions** use the new file names.
+- **Alternative:** keep one flat folder and only rename the files. Rejected: a
+  folder shows which files belong together.
+- No theorem name, statement or proof changed.
 
 ## Requirements for later sub-steps
 

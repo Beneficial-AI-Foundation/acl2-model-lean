@@ -11,17 +11,18 @@ import ACL2Model.Packages
 import ACL2Model.Builtin
 import ACL2Model.Evaluation
 import ACL2Model.Truth
-import ACL2Model.Axioms
+import ACL2Model.Axioms.Numbers
+import ACL2Model.Axioms.Characters
 import ACL2Model.Rational
 import ACL2Model.PackageFacts
 import ACL2Model.WellFormedness
 import ACL2Model.Quoted
-import ACL2Model.SymbolAxioms
-import ACL2Model.LogicAxioms
-import ACL2Model.CountAxioms
+import ACL2Model.Axioms.Symbols
+import ACL2Model.Axioms.Logic
+import ACL2Model.Axioms.Counts
 import ACL2Model.Termination
-import ACL2Model.OrdinalAxioms
-import ACL2Model.AllAxioms
+import ACL2Model.Axioms.Ordinals
+import ACL2Model.Axioms
 import ACL2Model.OrdinalWF
 import ACL2Model.Soundness
 import ACL2Model.Pilot
@@ -45,7 +46,7 @@ The model consists of:
 - A notion of truth of terms and formulas of the logic in the model.
 
 We prove that all the built-in axioms are true in the model
-(`AllAxioms.lean`), and that the logic is sound with respect to the model:
+(`Axioms.lean`), and that the logic is sound with respect to the model:
 for a valid package environment and a world that preserves well-formedness,
 every theorem of a set of axioms that are true in the model
 is itself true in the model (`Soundness.lean`).

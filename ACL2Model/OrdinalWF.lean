@@ -6,8 +6,8 @@ License: 3-clause BSD (https://spdx.org/licenses/BSD-3-Clause.html)
 --------------------------------------------------------------------------------
 
 import Mathlib.SetTheory.Ordinal.Notation
-import ACL2Model.Axioms
-import ACL2Model.OrdinalAxioms
+import ACL2Model.Axioms.Numbers
+import ACL2Model.Axioms.Ordinals
 
 --------------------------------------------------------------------------------
 

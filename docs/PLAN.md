@@ -63,7 +63,8 @@ provable is true in the model, and that the typed Lean statement follows.
   None of Kestrel's files are copied here; Mathlib comes through Kestrel's
   package.
 - Layout: the root module `ACL2Model.lean`, the modules under `ACL2Model/`
-  (module names `ACL2Model.…`, namespace `ACL2.Model`), the documentation
+  (module names `ACL2Model.…`, namespace `ACL2.Model`; the proofs of the
+  built-in axioms are in `ACL2Model/Axioms/`, D51), the documentation
   under `docs/`, and `LICENSE` and `LICENSES.md` at the top level. Our modules
   import Kestrel's as `ACL2LogicalSemantics.Logic…`.
 - Build everything with `lake build`. After a fresh clone, run
@@ -130,7 +131,7 @@ Status: done. All seven sub-steps are complete, and M1 and M2 hold.
 ### Step 2: all built-in axioms ✅
 
 Status: done. All 129 built-in axioms are proved true in the model, and M3
-holds (`ACL2Model/AllAxioms.lean`).
+holds (`ACL2Model/Axioms.lean`).
 
 Goal: every built-in axiom of Kestrel's `Axioms.lean` true in the model. There
 are 129: 33 formula axioms (`formulaAxioms`) and 96 term axioms
@@ -273,14 +274,14 @@ sub-step are moved there, and the move is recorded in `DECISIONS.md`.
         the `NIL` default together: `preservesWellFormed`; evaluation:
         `evalTerm_wellFormedIn` (all in `WellFormedness.lean`).
       - Instantiation in the concrete model: `trueInModel_subst_wellFormed`
-        (`AllAxioms.lean`).
+        (`ACL2Model/Axioms.lean`).
     - ✅ **M3:** two theorems, "every formula in `formulaAxioms` is true in the
       model" and "every term in `termAxioms`, as `t ≠ NIL`, is true in the
       model". These are what the built-in axiom rules of `IsTheorem` use
       (`Provability.lean`), so Step 3 can use them directly. Done:
       `trueInModel_formulaAxioms` and `trueInModel_termAxioms`
-      (`AllAxioms.lean`), for every valid environment, `WellFormed env`, and
-      every world.
+      (`ACL2Model/Axioms.lean`), for every valid environment, `WellFormed env`,
+      and every world.
 
 Tracking: a coverage table in `docs/` lists all 129 axioms with their status
 and the sub-step that proves them. It is a planning aid, updated at each
@@ -296,8 +297,8 @@ and the soundness theorem `trueInModel_of_isTheorem` holds (M4, M5;
   assuming the constants and function interpretations preserve
   well-formedness. For the concrete model, Step 2 discharged the hypotheses
   about the constants, the built-in functions and the `NIL` default, in every
-  valid environment: `trueInModel_subst_wellFormed` (`AllAxioms.lean`). That
-  the world preserves well-formedness stays a hypothesis; it is
+  valid environment: `trueInModel_subst_wellFormed` (`ACL2Model/Axioms.lean`).
+  That the world preserves well-formedness stays a hypothesis; it is
   proved for each world (as `pilotWorld_preserves` is for the
   pilot).
 - ✅ One proof per remaining inference rule of `IsTheorem`: from axioms,

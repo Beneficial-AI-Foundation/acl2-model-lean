@@ -6,7 +6,7 @@ License: 3-clause BSD (https://spdx.org/licenses/BSD-3-Clause.html)
 --------------------------------------------------------------------------------
 
 import ACL2Model.ACL2Lean.Rules
-import ACL2Model.AllAxioms
+import ACL2Model.Axioms
 import ACL2Model.OrdinalWF
 import ACL2Model.WellFormedness
 

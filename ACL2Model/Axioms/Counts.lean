@@ -19,7 +19,7 @@ We prove that the built-in axioms of sub-step 14
 and the type of `ACL2-COUNT`) are true in the model,
 exactly as they are stated in `ACL2.Logic`.
 
-As in `SymbolAxioms.lean` and `LogicAxioms.lean`, they are stated
+As in `Symbols.lean` and `Logic.lean`, they are stated
 for a valid package environment `env`, the well-formedness predicate
 `WellFormed env`, and every world (D16, D31).
 None of the proofs uses validity or well-formedness (D37).

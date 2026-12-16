@@ -19,7 +19,7 @@ We prove that the built-in axioms of sub-step 12
 and the `COERCE` axioms that mention the quoted symbol `LIST`)
 are true in the model, exactly as they are stated in `ACL2.Logic`.
 
-Unlike the axioms in `Axioms.lean`,
+Unlike the axioms in `Numbers.lean` and `Characters.lean`,
 they are stated for a valid package environment `env`
 and the well-formedness predicate `WellFormed env` (D16, D27),
 because some of them are false on non-canonical symbols such as `ACL2::CAR`.

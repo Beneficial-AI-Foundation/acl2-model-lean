@@ -85,7 +85,8 @@ In `ACL2Model/`:
 3. [`Evaluation.lean`](ACL2Model/Evaluation.lean) and
    [`Truth.lean`](ACL2Model/Truth.lean): the value of a term, and the truth of a
    formula.
-4. [`AllAxioms.lean`](ACL2Model/AllAxioms.lean): the built-in axioms are true.
+4. [`Axioms.lean`](ACL2Model/Axioms.lean): the built-in axioms are true. Their
+   proofs are in the folder [`Axioms/`](ACL2Model/Axioms/), one file per topic.
 5. [`Soundness.lean`](ACL2Model/Soundness.lean): the soundness theorem.
 6. [`ACL2Lean/Instance.lean`](ACL2Model/ACL2Lean/Instance.lean): the relation
    to ACL2Lean.

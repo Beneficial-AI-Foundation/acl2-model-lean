@@ -19,9 +19,11 @@ We prove that the built-in axioms of sub-step 13
 the Boolean-valued recognizers, the disjointness of the kinds of values,
 and pairs) are true in the model, exactly as they are stated in `ACL2.Logic`.
 
-As in `SymbolAxioms.lean`, they are stated for a valid package environment `env`,
+As in `Symbols.lean`, they are stated for a valid package environment `env`,
 the well-formedness predicate `WellFormed env`, and every world (D16, D31).
 None of the proofs uses validity or well-formedness (D35).
+The exception is `axiomCarCons`, proved in Step 1:
+it is stated for every package environment, valid or not, as in `Numbers.lean` (D16).
 -/
 
 --------------------------------------------------------------------------------
@@ -287,6 +289,24 @@ theorem trueInModel_axiomCarCdrElim :
     evalTerm_callCons, evalTerm_callCar, evalTerm_callCdr]
   generalize evalTerm env world a varX = x
   cases x <;> simp_logic
+
+omit _hValid in
+/--
+`axiomCarCons` is true in the model.
+
+The axiom is the term `(EQUAL (CAR (CONS X Y)) X)`,
+which stands for the formula `(EQUAL (CAR (CONS X Y)) X) ≠ NIL`.
+This holds because `(CAR (CONS X Y))` is `X`,
+so `EQUAL` returns `T`.
+-/
+theorem trueInModel_axiomCarCons
+    (env : PackageEnv) (world : Dictionary) :
+    TrueInModel env world (.neq axiomCarCons constNil) := by
+  intro a _
+  rw [holds_neq_constNil]
+  simp only [axiomCarCons, evalTerm_callEqual, evalTerm_callCar, evalTerm_callCons]
+  rw [Value.isNonNil_equal]
+  rfl
 
 /-- `axiomCdrCons`: `(EQUAL (CDR (CONS X Y)) Y)`. -/
 theorem trueInModel_axiomCdrCons :
