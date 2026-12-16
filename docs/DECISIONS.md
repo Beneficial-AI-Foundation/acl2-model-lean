@@ -1184,13 +1184,12 @@ The audit trail and the reasoning are in `PILOT.md`.
 - **Pilot dictionary:** `pilotWorld`, with `ZP`/1 and `MAKE-LIST-AC`/3.
 - **Two separate checks behind each extracted formula** (PILOT.md, section 7):
   1. ACL2's stored body (`(body 'f nil (w state))`) matches the recorded
-     translation. This is pending for the pilot, because ACL2 isn't
-     installed here.
+     translation. *Done in Step 4,* with ACL2 8.7.
   2. Lean proves that the quoting rule gives each constant its intended
      value (`evalTerm_int`, `evalTerm_rat`, `evalTerm_complex`).
 
   Check 2 cannot catch a misread value; only check 1 can.
-- **Implementation (part 2):** `ACL2Model/Examples/Pilot.lean`, in the namespace
+- **Implementation (part 2):** `ACL2Examples/Pilot.lean`, in the namespace
   `ACL2.Model.Pilot`; findings in PILOT.md, section 8.
   - `makeListAc` uses well-founded recursion with
     `termination_by natMeasure n`. Proofs unfold it with its equation lemma
@@ -1199,7 +1198,7 @@ The audit trail and the reasoning are in `PILOT.md`.
     existing model file changed.
   - **Proof note:** core Lean's `grind` closes field arithmetic on `Rat`
     (such as `p · (q / (q · q)) = p / q`) without importing Mathlib's
-    tactics. So `Quoted.lean` and `Examples/Pilot.lean` need no new imports (compare
+    tactics. So `Quoted.lean` and `Pilot.lean` need no new imports (compare
     D22). Core's `Rat.num_divInt_den` and `Rat.divInt_eq_div` replace
     Mathlib's `Rat.num_div_den`.
 
@@ -1912,7 +1911,8 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 
 - **Chosen:**
   - examples go in `ACL2Model/Examples/`. The pilot (D33) moves there, from
-    `ACL2Model/Pilot.lean` to `ACL2Model/Examples/Pilot.lean`;
+    `ACL2Model/Pilot.lean` to `ACL2Model/Examples/Pilot.lean`. *Changed later:* they
+    are now in a separate library, `ACL2Examples/` (D56);
   - the connection between ACL2 values and Lean's own types goes in
     `ACL2Model/LeanTypes/`: encoding a Lean value as an ACL2 value, and lemmas
     saying that the operations agree (Layer 3 of PLAN.md). `Rational.lean` (D19)
@@ -1944,8 +1944,8 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
   succeeds when a proof contains `sorry` (only a warning) or when a new `axiom`
   is added (no warning). The check is a separate file, outside the library,
   because it has to read the finished model and is not part of it.
-- **Limit:** both see only the modules that `ACL2Model.lean` and `ACL2Books.lean`
-  import, so a new file must be added to one of them.
+- **Limit:** both see only the modules that `ACL2Model.lean`, `ACL2Books.lean` and
+  `ACL2Examples.lean` import, so a new file must be added to one of them.
 - **Safety:** the workflow can only read the repository and uses no secrets, and
   each action is pinned to a full commit id.
 - **Alternative:** the `axiom-audit` option of `leanprover/lean-action`. Not
@@ -2036,6 +2036,19 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 - **Showing that a theorem comes from ACL2.** A statement about Lean's types does not
   show it. So the docstring gives the ACL2 theorem, and `#print axioms` under
   `#guard_msgs` follows the theorem: the build fails if its axioms change.
+
+## D56. The examples are a separate library (2026-12-16)
+
+- **Chosen:** examples go in `ACL2Examples/`, next to `ACL2Model/` and `ACL2Books/`.
+  The pilot (D33) moves there from `ACL2Model/Examples/`. This changes D52.
+- **Why:** the pilot is not part of the model, but whoever imported `ACL2Model` also
+  got the pilot.
+- **Still checked:** `lake build` builds it, and `Checks/Axioms.lean` checks it with the
+  same rule as the model: only Lean's three standard axioms.
+- **Why not with the books:** the pilot imports nothing from an ACL2 book and has no
+  trusted axiom.
+- The namespace stays `ACL2.Model.Pilot`, and no theorem name, statement or proof
+  changed.
 
 ## Requirements for later sub-steps
 

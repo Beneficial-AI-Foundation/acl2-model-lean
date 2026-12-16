@@ -70,6 +70,7 @@ provable is true in the model, and that the typed Lean statement follows.
 - The theorems imported from ACL2 books are in a second library: the root module
   `ACL2Books.lean`, and the modules under `ACL2Books/` (D52, D55). The script that
   runs ACL2 is in `scripts/`, and the check of the axioms is in `Checks/` (D53).
+- Examples are in a third library, `ACL2Examples/` (D56). It has the pilot.
 - Build everything with `lake build`. After a fresh clone, run
   `lake exe cache get` first, to download the compiled Mathlib files.
 - To update to a newer Kestrel revision:
@@ -228,7 +229,7 @@ sub-step are moved there, and the move is recorded in `DECISIONS.md`.
       `LIST`, stated for every valid environment and `WellFormed env` (D16).
 12a. ✅ Pilot: one recursive book function (no soundness needed).
     Done as a Lean pilot: `zp` and `make-list-ac`
-    (`ACL2Model/Examples/Pilot.lean`, `docs/PILOT.md`, D33). Check 1 of
+    (`ACL2Examples/Pilot.lean`, `docs/PILOT.md`, D33). Check 1 of
     `PILOT.md`, section 7, which compares the recorded translation with ACL2's
     stored bodies, was done in Step 4.
     - A small ACL2 function whose recursive argument decreases arithmetically

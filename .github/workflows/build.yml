@@ -1,4 +1,5 @@
-# Builds the model, which checks all the proofs, and then checks the axioms they use.
+# Builds the model, the imported books and the examples, which checks all the proofs,
+# and then checks the axioms they use.
 name: Build
 
 on:

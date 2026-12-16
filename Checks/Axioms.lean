@@ -8,17 +8,19 @@ License: 3-clause BSD (https://spdx.org/licenses/BSD-3-Clause.html)
 import Lean.Elab.Command
 import Lean.Util.CollectAxioms
 import ACL2Model
+import ACL2Examples
 import ACL2Books
 
 --------------------------------------------------------------------------------
 
 /-!
-# Check of the Axioms Used by the Model and by the Imported Books
+# Check of the Axioms Used by the Model, the Examples and the Imported Books
 
 This file proves nothing. It looks at every theorem and definition
 of our modules, including the ones that Lean generates.
 
-In the model (the modules whose name starts with `ACL2Model`), it fails if one of them:
+In the model and the examples (the modules whose name starts with `ACL2Model`
+or `ACL2Examples`), it fails if one of them:
 
 - is itself an axiom, or
 - uses an axiom other than Lean's three standard ones,
@@ -131,5 +133,7 @@ def checkLibrary (library : Name) (hasTrustedAxioms : Bool) : CoreM Unit := do
       {"\n".intercalate (trusted.map fun name => s!"- {name}")}"
 
 run_cmd Elab.Command.liftCoreM (checkLibrary `ACL2Model (hasTrustedAxioms := false))
+
+run_cmd Elab.Command.liftCoreM (checkLibrary `ACL2Examples (hasTrustedAxioms := false))
 
 run_cmd Elab.Command.liftCoreM (checkLibrary `ACL2Books (hasTrustedAxioms := true))

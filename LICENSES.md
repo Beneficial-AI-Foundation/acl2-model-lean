@@ -8,7 +8,7 @@ Who holds the copyright on what:
 | --- | --- | --- |
 | Everything in this repository, including the documentation, except for the other rows | Beneficial AI Foundation | `LICENSE` |
 | `ACL2Model/ACL2Lean/Semantics.lean` and `ACL2Model/ACL2Lean/Rules.lean` | The ACL2Lean Authors | `ACL2Model/ACL2Lean/LICENSE` |
-| The definitions of `zp`, `nfix` and `make-list-ac`, quoted in `docs/PILOT.md`, in `ACL2Books/ACL2Functions/` and in `ACL2Books/ListsLight/MakeListAc/` | Copyright (c) 2026, Regents of the University of Texas (from ACL2) | https://github.com/acl2/acl2/blob/master/LICENSE |
+| The definitions of `zp`, `nfix` and `make-list-ac`, quoted in `docs/PILOT.md`, in `ACL2Examples/Pilot.lean`, in `ACL2Books/ACL2Functions/` and in `ACL2Books/ListsLight/MakeListAc/` | Copyright (c) 2026, Regents of the University of Texas (from ACL2) | https://github.com/acl2/acl2/blob/master/LICENSE |
 | The theorem from the book `kestrel/lists-light/make-list-ac`, quoted in `docs/` and in `ACL2Books/ListsLight/MakeListAc/` | Copyright (C) 2022-2023 Kestrel Institute | https://github.com/acl2/acl2/blob/master/books/3BSD-mod.txt |
 
 Kestrel Institute's formalization of the ACL2 logic,

@@ -22,7 +22,7 @@ The definition that ACL2 stores is
 and the Lean meaning is transcribed from it (D33).
 Lean accepts the recursion with the explicit measure `natMeasure`.
 The definition, the proof that it terminates, and the proof of preservation
-are copied from the pilot, `ACL2Model/Examples/Pilot.lean`.
+are copied from the pilot, `ACL2Examples/Pilot.lean`.
 -/
 
 --------------------------------------------------------------------------------

@@ -100,13 +100,14 @@ lake build
 ```
 
 The first command downloads a compiled version of Mathlib. The second one
-builds the model and the imported books, and checks all the proofs. Kestrel's
+builds the model, the imported books and the examples, and checks all the proofs. Kestrel's
 formalization is downloaded automatically, at the revision given in `lakefile.toml`.
 
 After every push to `master`, GitHub runs this build, and then checks the axioms:
-the model uses only Lean's standard ones, and the imported books only those and
-the ones that say "ACL2 proved this", which are listed. It also writes the files with
-these axioms again, from the saved answers of ACL2, and fails if anything differs.
+the model and the examples use only Lean's standard ones, and the imported books only
+those and the ones that say "ACL2 proved this", which are listed. It also writes the
+files with these axioms again, from the saved answers of ACL2, and fails if anything
+differs.
 To run the check of the axioms yourself, after `lake build`:
 
 ```bash
@@ -184,7 +185,7 @@ For the first imported theorem, read the files of
    about Lean's own types.
 
 For an example with functions that are not built in, see
-[`Examples/Pilot.lean`](ACL2Model/Examples/Pilot.lean): a recursive ACL2
+[`ACL2Examples/Pilot.lean`](ACL2Examples/Pilot.lean): a recursive ACL2
 function, `make-list-ac`, and its stopping test, `zp`.
 
 In `docs/`:

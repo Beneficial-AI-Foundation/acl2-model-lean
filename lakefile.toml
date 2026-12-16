@@ -1,6 +1,6 @@
 name = "acl2-model"
 version = "0.1.0"
-defaultTargets = ["ACL2Model", "ACL2Books"]
+defaultTargets = ["ACL2Model", "ACL2Books", "ACL2Examples"]
 
 [leanOptions]
 autoImplicit = false
@@ -15,3 +15,6 @@ name = "ACL2Model"
 
 [[lean_lib]]
 name = "ACL2Books"
+
+[[lean_lib]]
+name = "ACL2Examples"

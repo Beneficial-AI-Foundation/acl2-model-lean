@@ -18,7 +18,7 @@ The definition that ACL2 stores is
 `(IF (INTEGERP X) (NOT (< '0 X)) 'T)`
 
 and the Lean meaning is transcribed from it (D33).
-It is copied from the pilot, `ACL2Model/Examples/Pilot.lean`.
+It is copied from the pilot, `ACL2Examples/Pilot.lean`.
 -/
 
 --------------------------------------------------------------------------------

@@ -27,7 +27,6 @@ import ACL2Model.Axioms.Ordinals
 import ACL2Model.Axioms
 import ACL2Model.OrdinalWF
 import ACL2Model.Soundness
-import ACL2Model.Examples.Pilot
 import ACL2Model.ACL2Lean.Semantics
 import ACL2Model.ACL2Lean.Rules
 import ACL2Model.ACL2Lean.Instance
