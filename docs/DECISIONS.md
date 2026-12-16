@@ -1931,6 +1931,26 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 - The namespaces stay the same, and no theorem name, statement or proof
   changed.
 
+## D53. Automatic checks on GitHub (2026-12-16)
+
+- **Chosen:** `.github/workflows/build.yml` runs on every push to `master`, on
+  every pull request, and by hand. It checks that:
+  - `lake build` succeeds, with the pinned versions of Lean, Mathlib and
+    Kestrel's package;
+  - no theorem or definition of our modules is an axiom, or uses an axiom other
+    than `propext`, `Classical.choice` and `Quot.sound` (`Checks/Axioms.lean`).
+- **Why the check of the axioms is separate from the build:** the build also
+  succeeds when a proof contains `sorry` (only a warning) or when a new `axiom`
+  is added (no warning). The check is a separate file, outside the library,
+  because it has to read the finished model and is not part of it.
+- **Limit:** both see only the modules that `ACL2Model.lean` imports, so a new
+  file must be added there.
+- **Safety:** the workflow can only read the repository and uses no secrets, and
+  each action is pinned to a full commit id.
+- **Alternative:** the `axiom-audit` option of `leanprover/lean-action`. Not
+  used: it downloads one more tool, and it selects theorems by namespace, while
+  our check selects them by module and runs the same way locally.
+
 ## Requirements for later sub-steps
 
 - **Evaluator contract (sub-step 5 onward).** Evaluation must preserve

@@ -1,0 +1,34 @@
+# Builds the model, which checks all the proofs, and then checks the axioms they use.
+name: Build
+
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch: # by hand, from the "Actions" tab
+
+# The workflow only needs to read the repository.
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      # Each action is pinned to a full commit id, so that it cannot change unnoticed.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      # Installs the Lean version in `lean-toolchain`, downloads the compiled Mathlib,
+      # and runs `lake build`. Nothing else is switched on.
+      - uses: leanprover/lean-action@ba3fdfe5c4476c925da13bf11a005ddb47e47aee # v1.7.1
+        with:
+          auto-config: false
+          use-mathlib-cache: true
+          build: true
+
+      # `lake build` also succeeds with a `sorry` or a new axiom; this step does not.
+      - name: Check the axioms
+        run: lake env lean Checks/Axioms.lean

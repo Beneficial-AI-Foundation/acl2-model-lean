@@ -1,5 +1,7 @@
 # A Lean Model of ACL2's Logic
 
+[![Build](https://github.com/Beneficial-AI-Foundation/acl2-model-lean/actions/workflows/build.yml/badge.svg?branch=master)](https://github.com/Beneficial-AI-Foundation/acl2-model-lean/actions/workflows/build.yml)
+
 [ACL2](https://acl2.org) is a theorem prover with a large library of proved
 theorems. This project gives the logic of ACL2 a meaning in
 [Lean](https://lean-lang.org): it says what ACL2's values, functions and
@@ -71,6 +73,14 @@ lake build
 The first command downloads a compiled version of Mathlib. The second one
 builds the whole model and checks all the proofs. Kestrel's formalization is
 downloaded automatically, at the revision given in `lakefile.toml`.
+
+After every push to `master`, GitHub runs this build, and then checks that the
+proofs use no axioms other than Lean's standard ones. To run the check of the
+axioms yourself, after `lake build`:
+
+```bash
+lake env lean Checks/Axioms.lean
+```
 
 ## Where to start reading
 
