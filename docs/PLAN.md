@@ -336,7 +336,11 @@ already has the first two.
 Imported books go in a separate library, `ACL2Books/` (D52, D55). The pilot
 stays as it is, and what we need from it is copied.
 
-**Part 1: from ACL2 to Lean.**
+This book is done completely, in four parts, as the example for the others. After
+Parts 1 to 3 we trust one claim, that ACL2 proved the theorem. Part 4 would remove
+it.
+
+**Part 1: from ACL2 to Lean** (`Formulas.lean`).
 - ✅ Access to ACL2: version 8.7, installed with Homebrew. It proves the three
   theorems of the book, and its stored definitions of `zp` and `make-list-ac`
   are the ones that the pilot recorded (check 1 of `PILOT.md`, section 7).
@@ -349,7 +353,7 @@ stays as it is, and what we need from it is copied.
 - ☐ The check of the axioms (D53) also covers `ACL2Books/`. It accepts there only
   axioms of the form `IsTheorem Φ φ`, in the files that the script writes.
 
-**Part 2: the meaning and the theorem.**
+**Part 2: the theorem about ACL2 values** (`Theorems.lean`).
 - ☐ Lean meanings for `zp`, `nfix` and `make-list-ac`, supplied to the dictionary.
   - **Scope of D8:** D8 (define from meaning) applies to built-in
     functions. For the others, the translated body is transcribed. The
@@ -360,10 +364,43 @@ stays as it is, and what we need from it is copied.
 - ☐ Prove that every formula in `Φ` is true in the model. Any hypothesis
   that cannot be discharged stays visible in the Lean result.
 - ☐ The Layer 2 theorem, through soundness.
-- ☐ The typed statement, derived from the imported theorem: for `n v : Nat` and
-  `l : List Nat`, `(List.replicate n v ++ l).length = n + l.length`.
 - ☐ Audit with `#print axioms`: the only axiom used must be the Layer 0
   claim (besides Lean's standard axioms).
+
+**Part 3: the theorem about Lean's own types** (`Corollaries.lean`).
+People should be able to use it in other projects, so its statement does not
+mention ACL2:
+
+```lean
+theorem length_replicate_append {α : Type} (n : Nat) (v : α) (l : List α) :
+    (List.replicate n v ++ l).length = n + l.length
+```
+
+- ☐ The translation of a `Nat` and of a list into ACL2 values, in
+  `ACL2Model/LeanTypes/`. The one for lists takes the translation of an element as
+  an input.
+- ☐ One lemma per function, saying what it does on translated values:
+  `make-list-ac` is `List.replicate n v ++ l`, `len` is `List.length`, `nfix`
+  changes nothing on a `Nat`, and `BINARY-+` is addition. Later books reuse them.
+- ☐ The theorem, derived from the one of Part 2. Length does not depend on the
+  elements, so each element can be translated to `NIL`, and the theorem holds for
+  every type `α`. Theorems about the elements themselves will need a translation
+  that keeps different elements different.
+- ☐ The same audit with `#print axioms`. Lean can prove this theorem directly, so
+  the audit shows that it really comes from ACL2.
+
+**Part 4: a proof in Kestrel's proof system** (`Derivation.lean`).
+A proof of the same statement `IsTheorem Φ φ`, which replaces the Layer 0 axiom.
+Parts 2 and 3 do not change. This is the hardest part, because Kestrel's package
+has the rules but no proofs written with them. It needs, in this order:
+- ☐ every propositional tautology has a proof in the system;
+- ☐ equals can be replaced by equals inside a term or a formula;
+- ☐ the facts of arithmetic that the proof uses, such as: if `n` is a positive
+  integer, then `n - 1` is a natural number;
+- ☐ the proof itself, by induction on `n`, following ACL2's proof;
+- ☐ the audit: the theorems of Parts 2 and 3 use only Lean's standard axioms.
+
+Doing this by hand is for this one theorem. The other imports keep their axioms.
 
 ### Step 4a: the next imports
 
@@ -382,8 +419,6 @@ stays as it is, and what we need from it is copied.
   - A change of package environment needs a separate argument (D27).
 - ☐ **One exact version of ACL2 for all imports,** agreed with Kestrel (D55).
 - ☐ Before broad automation, import a theorem from a book that declares a package.
-- ☐ Possibly, as a separate experiment: a proof of an imported theorem in
-  Kestrel's proof system, which would replace its Layer 0 axiom.
 
 ### Step 5: automation
 
@@ -411,6 +446,7 @@ stays as it is, and what we need from it is copied.
 ### Step 6: Layer 3 for a core
 
 The connection to Lean's own types goes in `ACL2Model/LeanTypes/` (D52).
+Part 3 of Step 4 is the first piece of it.
 
 - ☐ "Agrees" lemmas for the arithmetic and list functions that users need,
   on `Nat`, `Int`, `Rat` and lists.
@@ -431,6 +467,6 @@ The connection to Lean's own types goes in `ACL2Model/LeanTypes/` (D52).
 | M3 ✅ | All built-in axioms true in the model (end of Step 2, sub-step 15): one theorem over `formulaAxioms` and one over `termAxioms` | the model is a model of ACL2's built-in theory |
 | M4 ✅ | Soundness lemmas for every inference rule except induction | each of those rules preserves truth; not yet a usable soundness theorem, since Kestrel's `IsTheorem` includes induction |
 | M5 ✅ | The soundness theorem, complete | every formula provable from a context that is true in the model is itself true, under the model's environment and dictionary hypotheses |
-| M6 | First full import (Step 4): `len-of-make-list-ac` ends as a theorem on `Nat` and `List` whose only axiom is its Layer 0 claim | the whole pipeline works on a real book theorem |
+| M6 | First full import (Step 4): `len-of-make-list-ac` ends as a theorem on `Nat` and `List` whose only axiom is its Layer 0 claim (Parts 1 to 3) | the whole pipeline works on a real book theorem |
 | M7 | Automated pipeline on the first books in dependency order (Step 5) | the approach scales |
 | M8 | Layer 3 for a first target specification (Step 6) | others can use the results in their own Lean work |
