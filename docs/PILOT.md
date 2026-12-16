@@ -57,10 +57,11 @@ axiom. `zp` also has a raw Lisp definition (`#-acl2-loop-only`,
 `ACL2` imports from `COMMON-LISP` (checked against Kestrel's
 `CommonLispSymbols.lean`). So all of them are `ACL2::` symbols.
 
-## 3. The translated forms (derived by hand, **not checked by ACL2 itself**)
+## 3. The translated forms (derived by hand, later confirmed by ACL2)
 
 This was done without an ACL2 installation: the macros were expanded by hand
-from their definitions in the same `axioms.lisp`.
+from their definitions in the same `axioms.lisp`. ACL2 8.7 has since confirmed
+both results (section 7).
 
 ### `zp`
 
@@ -318,8 +319,9 @@ The claim rests on two separate checks. Neither can replace the other.
      bodies ACL2 actually stores. Compare them with section 3.
    - **What it catches:** a misread source or a wrong macro expansion, for
      example `-1` read as `1`, or the branches of `cond` swapped.
-   - **Status: still pending for this pilot.** It needs an ACL2
-     installation; section 3 was derived by hand.
+   - **Status: done (2026-12-16), with ACL2 8.7.** Both stored bodies are the
+     ones in section 3. The source of the two functions is the same in 8.7 and
+     in the newer version on GitHub.
 2. **Lean proves that each encoded constant has the intended value.**
    - **How:** the lemmas `evalTerm_int`, `evalTerm_rat` and
      `evalTerm_complex` in `Quoted.lean` (part 2). For example,
@@ -409,8 +411,7 @@ For each event, in dependency order:
 - the context: the ACL2 commit, the package environment (its `defpkg`s),
   and the events the function depends on.
 
-Check 1 of section 7 is still pending for this pilot. It needs an ACL2
-installation.
+Check 1 of section 7 was done later, with ACL2 8.7.
 
 ### The circularity question
 

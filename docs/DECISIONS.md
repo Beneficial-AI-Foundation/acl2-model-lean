@@ -748,7 +748,7 @@ equivalent to `(EQUAL (PKG-IMPORTS "P") 'imports)`.
     table declares `P` with imports `L`, then `(PKG-IMPORTS "P")` evaluates to
     the quoted `L`". The lemma uses V1 and the quoted-symbol lemma.
 
-  `nfix-when-natp` (M6) uses no `defpkg`, so its table is empty.
+  The first import (M6) uses no `defpkg`, so its table is empty.
 - **Alternative:** turn `defpkg` into an extension principle on `IsTheorem`.
   Rejected, because it would change Kestrel's proof system.
 
@@ -1950,6 +1950,51 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 - **Alternative:** the `axiom-audit` option of `leanprover/lean-action`. Not
   used: it downloads one more tool, and it selects theorems by namespace, while
   our check selects them by module and runs the same way locally.
+
+## D54. Keep the filter `WellFormed` (2026-12-16)
+
+- **The question:** `Value` also contains symbols that do not exist in ACL2, such
+  as `ACL2::CAR`. The filter `WellFormed env` excludes them, and appears as a
+  hypothesis. With a dependent type `Value P`, where `P` is a valid package table,
+  they could not be written at all.
+- **Chosen:** keep the filter for the first imports. Where it makes statements
+  cleaner, use the subtype `{v : Value // WellFormed env v}`, as the connection to
+  ACL2Lean does (D49), or Lean's own types.
+- **The alternative works.** A prototype is on the branch `dependent-values`, in
+  `Prototype/`. It proves three axioms and a recursive function. The hypotheses
+  about validity and well-formedness disappear, and book functions need no
+  preservation proof. Soundness was not tried.
+- **Why not now:**
+  - the cost of the filter is one preservation proof per imported function, not
+    per theorem. The two collections we start with have about 86 functions and
+    2,300 theorems (a rough count), and part of these proofs can probably be
+    automated;
+  - the dependent type means reworking about 8,300 lines that are already proved;
+  - it would not remove the questions about packages. A symbol can stop existing
+    when a book declares a new package, whichever design we use.
+- **When to look again:** after the first two books (Steps 4 and 4a), with the
+  measured number of lines. Switching then costs little more than now.
+
+## D55. How books are imported (2026-12-16)
+
+- **The formulas come from ACL2, not from us.** ACL2 expands macros before it
+  stores a theorem or a definition, and the stored form is the one we need. A hand
+  translation can be wrong without Lean noticing.
+- **One script for all books,** `scripts/extract_book.py`. Each book has a small
+  list of what to extract. The script saves ACL2's answers as they are, so that
+  anyone can compare them with the Lean file it writes.
+- **Full symbol names.** The script makes ACL2 print every package name, such as
+  `COMMON-LISP::CAR`, so that no package has to be guessed.
+- **Layout:** one folder per book, for example `ACL2Books/ListsLight/MakeListAc/`.
+  The meanings of functions that come with ACL2 itself, such as `zp`, go in
+  `ACL2Books/ACL2Functions/`, because many books use them. A function that a book
+  defines stays in the folder of that book.
+- **The version of ACL2 matters.** The first import uses ACL2 8.7, from Homebrew.
+  Kestrel's formalization follows the newer version on GitHub. In 8.7, the package
+  `ACL2` also imports `ABS`, `CODE-CHAR`, `COERCE`, `EXPT` and `SIGNUM` from
+  `COMMON-LISP` (978 symbols instead of 973), so these five have another home
+  package there. The first theorem and its definitions use none of them, and the
+  script stops if it meets one.
 
 ## Requirements for later sub-steps
 

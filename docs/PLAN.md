@@ -318,52 +318,77 @@ and the soundness theorem `trueInModel_of_isTheorem` holds (M4, M5;
   the inference rules a second time (`ACL2Model/ACL2Lean/Instance.lean`, D49,
   `docs/ACL2LEAN.md`).
 
-### Step 4: the first full import, by hand
+### Step 4: the first full import
 
-The first theorem to go through every layer, before any automation:
-`nfix-when-natp` from `std/basic/nfix`.
-Imported books will go in a separate library, `ACL2Books/` (D52).
+The first theorem to go through every layer:
+`len-of-make-list-ac`, from the book `kestrel/lists-light/make-list-ac`.
 
-Before the import (from the pilot's findings, `PILOT.md`, section 8):
-- ☐ **Dictionary agreement.** For a fixed package environment, prove that
-  evaluation and truth are unchanged when two dictionaries agree on the
-  `(symbol, arity)` pairs that a term or formula calls.
-  - Apply it to each formula in `Φ` as well as to the conclusion, so that
-    results proved with one dictionary carry over to a larger one.
-  - A change of package environment needs a separate argument (D27).
-- ☐ **Access to the pinned ACL2:** a local install or a reproducible runner.
-  - Use it to compare the pilot's recorded translation with ACL2's stored
-    bodies (check 1 of `PILOT.md`, section 7).
-  - Use it to extract the first book theorem and its context.
+```lisp
+(equal (len (make-list-ac n val acc))
+       (+ (nfix n) (len acc)))
+```
 
-- ☐ Record the audit trail: the ACL2 source theorem, ACL2's internal
-  (translated) form of it, and the resulting Kestrel formula `φ` and context
-  `Φ`.
-- ☐ Lean definitions for the functions involved (including `nfix`, defined
-  in ACL2's `axioms.lisp`), supplied to the dictionary.
+Kestrel suggested starting with the collections `lists-light` and
+`arithmetic-light`. This book is small, needs no other book, and defines no
+function of its own: `make-list-ac`, `zp` and `nfix` come with ACL2. The pilot
+already has the first two.
+
+Imported books go in a separate library, `ACL2Books/` (D52, D55). The pilot
+stays as it is, and what we need from it is copied.
+
+**Part 1: from ACL2 to Lean.**
+- ✅ Access to ACL2: version 8.7, installed with Homebrew. It proves the three
+  theorems of the book, and its stored definitions of `zp` and `make-list-ac`
+  are the ones that the pilot recorded (check 1 of `PILOT.md`, section 7).
+- ☐ One script for all books, `scripts/extract_book.py`. It runs ACL2 on a book,
+  saves ACL2's answers, and writes the Lean file with the formulas.
+- ☐ The audit trail: the book, ACL2's stored (translated) form of the theorem and
+  of the definitions, the Kestrel formula `φ` and the context `Φ`.
+- ☐ The Layer 0 axiom `IsTheorem Φ φ`, where `Φ` has the definitions of `zp`,
+  `nfix` and `make-list-ac`.
+- ☐ The check of the axioms (D53) also covers `ACL2Books/`. It accepts there only
+  axioms of the form `IsTheorem Φ φ`, in the files that the script writes.
+
+**Part 2: the meaning and the theorem.**
+- ☐ Lean meanings for `zp`, `nfix` and `make-list-ac`, supplied to the dictionary.
   - **Scope of D8:** D8 (define from meaning) applies to built-in
-    functions. For book functions, the translated body is transcribed. The
+    functions. For the others, the translated body is transcribed. The
     proof that the meaning satisfies the exact Kestrel defining equation
     checks the transcription (D33).
+- ☐ The dictionary preserves well-formedness. Count the lines that this takes:
+  they are the cost of the filter (D54).
 - ☐ Prove that every formula in `Φ` is true in the model. Any hypothesis
   that cannot be discharged stays visible in the Lean result.
-- ☐ The Layer 0 axiom `IsTheorem Φ φ`, then the Layer 2 theorem through
-  soundness.
-- ☐ A typed statement on `Nat`: prove that the encoding of a natural number
-  satisfies `natp`, and derive the typed theorem from the imported one.
+- ☐ The Layer 2 theorem, through soundness.
+- ☐ The typed statement, derived from the imported theorem: for `n v : Nat` and
+  `l : List Nat`, `(List.replicate n v ++ l).length = n + l.length`.
 - ☐ Audit with `#print axioms`: the only axiom used must be the Layer 0
   claim (besides Lean's standard axioms).
 
-### Step 4a: a second, representative import
+### Step 4a: the next imports
 
-- ☐ Before broad automation, import a theorem from the intended target that
-  uses a recursive definition and a declared package, through every layer as
-  in Step 4.
+- ☐ **The other two theorems of `make-list-ac`.** One needs `true-listp`, whose
+  stored definition calls `EQ`, which is not in the model yet. The other needs
+  nothing new.
+- ☐ **`finalcdr`, from the same collection.** It needs `finalcdr`, `append`,
+  `nthcdr` and `true-listp`. The first three return parts of their inputs, so
+  this is the real test of what the filter costs. After it, look again at D54.
+- ☐ **Dictionary agreement,** before combining results of different books
+  (from the pilot's findings, `PILOT.md`, section 8). For a fixed package
+  environment, prove that evaluation and truth are unchanged when two
+  dictionaries agree on the `(symbol, arity)` pairs that a term or formula calls.
+  - Apply it to each formula in `Φ` as well as to the conclusion, so that
+    results proved with one dictionary carry over to a larger one.
+  - A change of package environment needs a separate argument (D27).
+- ☐ **One exact version of ACL2 for all imports,** agreed with Kestrel (D55).
+- ☐ Before broad automation, import a theorem from a book that declares a package.
+- ☐ Possibly, as a separate experiment: a proof of an imported theorem in
+  Kestrel's proof system, which would replace its Layer 0 axiom.
 
 ### Step 5: automation
 
-- ☐ Extract each book's definitions and theorems from ACL2, in ACL2's
-  internal (translated) form.
+- ☐ Extend the script of Step 4 to extract all of a book's definitions and
+  theorems, and to handle books that need other books.
 - ☐ Convert them mechanically into Kestrel terms and formulas.
 - ☐ Keep the audit trail of Step 4 for every imported theorem: source,
   ACL2's internal form, `φ` and `Φ`.
@@ -406,6 +431,6 @@ The connection to Lean's own types goes in `ACL2Model/LeanTypes/` (D52).
 | M3 ✅ | All built-in axioms true in the model (end of Step 2, sub-step 15): one theorem over `formulaAxioms` and one over `termAxioms` | the model is a model of ACL2's built-in theory |
 | M4 ✅ | Soundness lemmas for every inference rule except induction | each of those rules preserves truth; not yet a usable soundness theorem, since Kestrel's `IsTheorem` includes induction |
 | M5 ✅ | The soundness theorem, complete | every formula provable from a context that is true in the model is itself true, under the model's environment and dictionary hypotheses |
-| M6 | First full import (Step 4): `nfix-when-natp` ends as a theorem on `Nat` whose only axiom is its Layer 0 claim | the whole pipeline works on a real book theorem |
+| M6 | First full import (Step 4): `len-of-make-list-ac` ends as a theorem on `Nat` and `List` whose only axiom is its Layer 0 claim | the whole pipeline works on a real book theorem |
 | M7 | Automated pipeline on the first books in dependency order (Step 5) | the approach scales |
 | M8 | Layer 3 for a first target specification (Step 6) | others can use the results in their own Lean work |
