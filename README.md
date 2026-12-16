@@ -138,7 +138,7 @@ git = "https://github.com/Beneficial-AI-Foundation/acl2-model-lean"
 rev = "<commit id>"
 ```
 
-Then:
+Then use the theorem in a file of your project, for example `MyProject.lean`:
 
 ```lean
 import ACL2Books.ListsLight.MakeListAc.Corollaries
@@ -150,6 +150,13 @@ example (l : List String) : (List.replicate 3 "a" ++ l).length = 3 + l.length :=
 
 -- Shows the axiom that says "ACL2 proved this".
 #print axioms len_of_make_list_ac
+```
+
+Build the file with the name of its module. The first time, this also builds the parts of
+this repository that the file needs:
+
+```bash
+lake build MyProject
 ```
 
 ## Where to start reading
