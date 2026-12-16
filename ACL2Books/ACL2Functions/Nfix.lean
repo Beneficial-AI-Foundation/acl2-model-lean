@@ -5,7 +5,7 @@ License: 3-clause BSD (https://spdx.org/licenses/BSD-3-Clause.html)
 
 --------------------------------------------------------------------------------
 
-import ACL2Model.WellFormedness
+import ACL2Model.LeanTypes.Nat
 
 --------------------------------------------------------------------------------
 
@@ -40,6 +40,18 @@ def nfix (x : Value) : Value :=
 theorem wellFormed_nfix (env : PackageEnv) (x : Value) (hx : WellFormed env x) :
     WellFormed env (nfix x) :=
   wellFormed_if _ x (.number 0 0) hx (wellFormed_number env 0 0)
+
+--------------------------------------------------------------------------------
+
+/-!
+## On Encoded Natural Numbers
+-/
+
+/-- `NFIX` does not change an encoded natural number. -/
+@[simp] theorem nfix_ofNat (n : Nat) : nfix (Value.ofNat n) = Value.ofNat n := by
+  have hNonneg : ¬ ((n : Nat) : Rat) < 0 := by exact_mod_cast Nat.not_lt_zero n
+  simp [nfix, Value.ofNat, Value.ofRat, Builtin.integerp, Builtin.lessThan, Builtin.numberParts,
+        Builtin.not, hNonneg]
 
 --------------------------------------------------------------------------------
 

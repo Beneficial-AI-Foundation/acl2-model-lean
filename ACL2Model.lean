@@ -14,6 +14,8 @@ import ACL2Model.Truth
 import ACL2Model.Axioms.Numbers
 import ACL2Model.Axioms.Characters
 import ACL2Model.LeanTypes.Rational
+import ACL2Model.LeanTypes.Nat
+import ACL2Model.LeanTypes.List
 import ACL2Model.PackageFacts
 import ACL2Model.WellFormedness
 import ACL2Model.Quoted

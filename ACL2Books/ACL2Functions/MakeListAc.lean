@@ -6,6 +6,7 @@ License: 3-clause BSD (https://spdx.org/licenses/BSD-3-Clause.html)
 --------------------------------------------------------------------------------
 
 import ACL2Model.Truth
+import ACL2Model.LeanTypes.List
 import ACL2Books.ACL2Functions.Zp
 
 --------------------------------------------------------------------------------
@@ -20,7 +21,8 @@ The definition that ACL2 stores is
 
 and the Lean meaning is transcribed from it (D33).
 Lean accepts the recursion with the explicit measure `natMeasure`.
-All this is copied from the pilot, `ACL2Model/Examples/Pilot.lean`.
+The definition, the proof that it terminates, and the proof of preservation
+are copied from the pilot, `ACL2Model/Examples/Pilot.lean`.
 -/
 
 --------------------------------------------------------------------------------
@@ -28,6 +30,8 @@ All this is copied from the pilot, `ACL2Model/Examples/Pilot.lean`.
 namespace ACL2.Books.ACL2Functions
 
 open ACL2.Model
+
+universe u
 
 --------------------------------------------------------------------------------
 
@@ -66,7 +70,7 @@ theorem natMeasure_decreases (n : Value) (h : zp n = .nil) :
       = (re.num - 1).toNat := by
     simp only [Builtin.binaryPlus, Builtin.numberParts, natMeasure]
     rw [hMinus, Rat.num_intCast]
-    simp [Rat.add_zero]
+    simp
   have hBefore : natMeasure (.number re 0) = re.num.toNat := by
     simp [natMeasure]
   rw [hAfter, hBefore]
@@ -93,6 +97,31 @@ theorem wellFormed_makeListAc (env : PackageEnv) (n val ac : Value)
     rw [makeListAc]
     simp only [h, ↓reduceDIte]
     exact hAc
+
+--------------------------------------------------------------------------------
+
+/-!
+## On Encoded Values
+-/
+
+/-- Subtracting 1 from the encoding of `n + 1` gives the encoding of `n`. -/
+theorem binaryPlus_neg_one_ofNat_succ (n : Nat) :
+    Builtin.binaryPlus (.number (-1) 0) (Value.ofNat (n + 1)) = Value.ofNat n := by
+  simp [Builtin.binaryPlus, Builtin.numberParts, Value.ofNat, Value.ofRat]
+
+/-- On encoded values, `MAKE-LIST-AC` puts `n` copies of `v` in front of `l`. -/
+theorem makeListAc_ofNat_ofListWith {α : Type u} (f : α → Value) (n : Nat) (v : α) (l : List α) :
+    makeListAc (Value.ofNat n) (f v) (Value.ofListWith f l)
+      = Value.ofListWith f (List.replicate n v ++ l) := by
+  induction n generalizing l with
+  | zero =>
+    rw [makeListAc]
+    simp [Value.t_ne_nil]
+  | succ n ih =>
+    rw [makeListAc]
+    simp only [zp_ofNat_succ, ↓reduceDIte, binaryPlus_neg_one_ofNat_succ]
+    -- `(CONS (f v) …)` is the encoding of `v :: l`.
+    exact (ih (v :: l)).trans (by rw [List.replicate_succ', List.append_assoc]; rfl)
 
 --------------------------------------------------------------------------------
 

@@ -163,7 +163,7 @@ theorem wellFormed_assignment (env : PackageEnv) (n val acc : Value) (hn : WellF
   split_ifs <;> first | assumption | exact wellFormed_nil env
 
 /-- The length of `n` copies of `val` in front of `acc`, if `n` is well-formed too. -/
-theorem len_makeListAc_of_wellFormed (env : PackageEnv) (hValid : env.Valid)
+theorem len_of_make_list_ac_value_of_wellFormed (env : PackageEnv) (hValid : env.Valid)
     (n val acc : Value) (hn : WellFormed env n) (hVal : WellFormed env val)
     (hAcc : WellFormed env acc) :
     Builtin.len (makeListAc n val acc) = Builtin.binaryPlus (nfix n) (Builtin.len acc) := by
@@ -187,7 +187,7 @@ the length of `n` copies of `val` in front of `acc` is `(NFIX n)` plus the lengt
 There is no condition on `n`. If it is not an integer, it gives the same results as `NIL`,
 so it does not matter whether it is well-formed.
 -/
-theorem len_makeListAc (env : PackageEnv) (hValid : env.Valid) (n val acc : Value)
+theorem len_of_make_list_ac_value (env : PackageEnv) (hValid : env.Valid) (n val acc : Value)
     (hVal : WellFormed env val) (hAcc : WellFormed env acc) :
     Builtin.len (makeListAc n val acc) = Builtin.binaryPlus (nfix n) (Builtin.len acc) := by
   by_cases h : Builtin.integerp n = .nil
@@ -198,9 +198,11 @@ theorem len_makeListAc (env : PackageEnv) (hValid : env.Valid) (n val acc : Valu
       simp [zp, h, h0]
     have hNfix : nfix n = nfix .nil := by simp [nfix, h, h0]
     rw [hMake, hNfix]
-    exact len_makeListAc_of_wellFormed env hValid .nil val acc (wellFormed_nil env) hVal hAcc
+    exact len_of_make_list_ac_value_of_wellFormed env hValid .nil val acc
+      (wellFormed_nil env) hVal hAcc
   · obtain ⟨re, _, rfl⟩ := (Value.isNonNil_integerp n).mp h
-    exact len_makeListAc_of_wellFormed env hValid _ val acc (wellFormed_number env re 0) hVal hAcc
+    exact len_of_make_list_ac_value_of_wellFormed env hValid _ val acc
+      (wellFormed_number env re 0) hVal hAcc
 
 --------------------------------------------------------------------------------
 

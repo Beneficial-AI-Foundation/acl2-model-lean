@@ -1920,7 +1920,7 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
     `ACL2Model/LeanTypes/Rational.lean`. Files for `Nat`, `Int` and lists are
     added when an import needs them;
   - imported ACL2 books will go in a separate library, `ACL2Books/`, next to
-    `ACL2Model/`. It does not exist yet; its details are decided in Step 4.
+    `ACL2Model/`. Its details are decided in Step 4. *Done:* see D55.
 - **Why a folder for examples:** the pilot is an example, not part of the
   model. `ACL2Model.lean` still imports it, so `lake build` keeps checking it.
 - **Why a folder for Lean types:** `Rational.lean` ends with a small example,
@@ -1944,8 +1944,8 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
   succeeds when a proof contains `sorry` (only a warning) or when a new `axiom`
   is added (no warning). The check is a separate file, outside the library,
   because it has to read the finished model and is not part of it.
-- **Limit:** both see only the modules that `ACL2Model.lean` imports, so a new
-  file must be added there.
+- **Limit:** both see only the modules that `ACL2Model.lean` and `ACL2Books.lean`
+  import, so a new file must be added to one of them.
 - **Safety:** the workflow can only read the repository and uses no secrets, and
   each action is pinned to a full commit id.
 - **Alternative:** the `axiom-audit` option of `leanprover/lean-action`. Not
@@ -2013,11 +2013,29 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 - **The theorem about ACL2 values** (`Theorems.lean`):
   - each book has its own dictionary, `world`, with only the functions it needs;
   - a variable that can be any value gets no hypothesis if the theorem does not need
-    it. `len_makeListAc` has none on `n`: a value that is not an integer gives the
-    same results as `NIL`. `val` and `acc` keep theirs, because the axiom is about
-    well-formed values;
+    it. `len_of_make_list_ac_value` has none on `n`: a value that is not an integer
+    gives the same results as `NIL`. `val` and `acc` keep theirs, because the axiom is
+    about well-formed values;
   - the truth of the formulas of `Φ` is stated without `env.Valid`, as in D46,
     because the proofs do not use it.
+- **The translation of a list** is `Value.ofListWith f l`, where `f` translates one
+  element. It is defined from `Value.ofList` (`Quoted.lean`), which takes a list of
+  values, so there is only one way to write a list as an ACL2 value. The shorter name
+  was already taken.
+- **Names of imported theorems:**
+  - the Lean name is ACL2's name, with hyphens replaced by underscores:
+    `len-of-make-list-ac` becomes `len_of_make_list_ac`. Names with symbols, such as
+    `remove-nth-when->=`, are to be decided when we import the first one;
+  - the version about ACL2 values gets the suffix `_value`;
+  - the plain name goes to the most general version about Lean's types. A version for
+    a specific type gets the type as a suffix: `_nat`, `_int`, `_rat`, `_string`. If no
+    version is more general than the others, all of them get a suffix. Such a version
+    is added only if the general one does not cover it;
+  - a consequence that is not a theorem of the ACL2 book gets a normal Lean name, and
+    its docstring names the imported theorem it follows from.
+- **Showing that a theorem comes from ACL2.** A statement about Lean's types does not
+  show it. So the docstring gives the ACL2 theorem, and `#print axioms` under
+  `#guard_msgs` follows the theorem: the build fails if its axioms change.
 
 ## Requirements for later sub-steps
 

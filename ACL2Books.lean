@@ -10,3 +10,4 @@ import ACL2Books.ACL2Functions.Nfix
 import ACL2Books.ACL2Functions.MakeListAc
 import ACL2Books.ListsLight.MakeListAc.Formulas
 import ACL2Books.ListsLight.MakeListAc.Theorems
+import ACL2Books.ListsLight.MakeListAc.Corollaries

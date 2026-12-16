@@ -53,9 +53,34 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 - `world` gives the meaning of the functions that are not built in. Applied to
   well-formed values, they have to give well-formed values.
 
+### The first imported theorem
+
+It is `len-of-make-list-ac`, from the ACL2 book `kestrel/lists-light/make-list-ac`. In
+ACL2, `(make-list-ac n val acc)` puts `n` copies of `val` in front of the list `acc`:
+
+```lisp
+(equal (len (make-list-ac n val acc))
+       (+ (nfix n) (len acc)))
+```
+
+In Lean, in [`Corollaries.lean`](ACL2Books/ListsLight/MakeListAc/Corollaries.lean), for
+any type `α`:
+
+```lean
+theorem len_of_make_list_ac {α : Type u} (n : Nat) (v : α) (l : List α) :
+    (List.replicate n v ++ l).length = n + l.length
+```
+
+`nfix` disappears, because it does not change a natural number. Lean can also prove this
+theorem directly; it is here as the first example of the whole route from ACL2 to Lean.
+
+It rests on the axiom `isTheorem_lenOfMakeListAc`, which says that ACL2 proved the
+theorem, and on Lean's three standard axioms.
+[`IMPORTS.md`](docs/IMPORTS.md) explains what this axiom assumes.
+
 ## What to keep in mind
 
-- **When theorems are imported, two things will be trusted:** that ACL2 proved
+- **For each imported theorem, two things are trusted:** that ACL2 proved
   the theorem, and that its translation into Kestrel's formulas is faithful.
   Lean cannot check either of them.
 - **The model is sound, not complete.** Some formulas are true in the model but
@@ -75,13 +100,14 @@ lake build
 ```
 
 The first command downloads a compiled version of Mathlib. The second one
-builds the model and the imported books, and checks all the proofs. Kestrel's formalization is
-downloaded automatically, at the revision given in `lakefile.toml`.
+builds the model and the imported books, and checks all the proofs. Kestrel's
+formalization is downloaded automatically, at the revision given in `lakefile.toml`.
 
 After every push to `master`, GitHub runs this build, and then checks the axioms:
 the model uses only Lean's standard ones, and the imported books only those and
-the ones that say "ACL2 proved this", which are listed. To run the check of the
-axioms yourself, after `lake build`:
+the ones that say "ACL2 proved this", which are listed. It also writes the files with
+these axioms again, from the saved answers of ACL2, and fails if anything differs.
+To run the check of the axioms yourself, after `lake build`:
 
 ```bash
 lake env lean Checks/Axioms.lean
@@ -97,6 +123,33 @@ import ACL2Model
 
 If this is in a file `Example.lean` in the main folder, you can run it with
 `lake env lean Example.lean`.
+
+### Use an imported theorem in another project
+
+The other project needs the same version of Lean (see `lean-toolchain`). Add this to its
+`lakefile.toml`, with the full id of a commit of this repository, and run
+`lake update acl2-model`:
+
+```toml
+[[require]]
+name = "acl2-model"
+git = "https://github.com/Beneficial-AI-Foundation/acl2-model-lean"
+rev = "<commit id>"
+```
+
+Then:
+
+```lean
+import ACL2Books.ListsLight.MakeListAc.Corollaries
+
+open ACL2.Books.ListsLight.MakeListAc
+
+example (l : List String) : (List.replicate 3 "a" ++ l).length = 3 + l.length :=
+  len_of_make_list_ac 3 "a" l
+
+-- Shows the axiom that says "ACL2 proved this".
+#print axioms len_of_make_list_ac
+```
 
 ## Where to start reading
 
@@ -117,7 +170,18 @@ In `ACL2Model/`:
 For the connection to Lean's own rational numbers, see
 [`LeanTypes/Rational.lean`](ACL2Model/LeanTypes/Rational.lean). It ends with a
 small example: from ACL2's axiom that addition is commutative, it derives the
-same fact about Lean's rationals.
+same fact about Lean's rationals. The same folder has the natural numbers and lists.
+
+For the first imported theorem, read the files of
+[`ACL2Books/ListsLight/MakeListAc/`](ACL2Books/ListsLight/MakeListAc/) in this order:
+
+1. [`Formulas.lean`](ACL2Books/ListsLight/MakeListAc/Formulas.lean): the formulas and
+   the axiom, written by the script
+   [`extract_book.py`](scripts/extract_book.py) from ACL2's answers.
+2. [`Theorems.lean`](ACL2Books/ListsLight/MakeListAc/Theorems.lean): the theorem about
+   ACL2 values, through soundness.
+3. [`Corollaries.lean`](ACL2Books/ListsLight/MakeListAc/Corollaries.lean): the theorem
+   about Lean's own types.
 
 For an example with functions that are not built in, see
 [`Examples/Pilot.lean`](ACL2Model/Examples/Pilot.lean): a recursive ACL2

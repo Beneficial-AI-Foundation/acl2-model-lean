@@ -435,7 +435,8 @@ The pilot led to four changes, now part of the plan:
    grows. A lemma is needed: the truth of a formula depends only on the
    dictionary entries of the `(symbol, arity)` pairs it calls. Theorems
    proved with a smaller dictionary then carry over to a larger one that
-   agrees on those entries.
+   agrees on those entries. *Moved later to Step 4a:* the first book does not
+   need it.
 2. **Termination lemmas for common ACL2 idioms (sub-step 14).** With
    `acl2-count` in the model, add lemmas that it decreases in the usual
    recursion patterns: `(zp n)` with `(1- n)`, `(endp x)` or `(consp x)`
