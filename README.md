@@ -47,11 +47,8 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 - `world` gives the meaning of the functions that are not built in. Applied to
   well-formed values, they have to give well-formed values.
 
-## What is not done yet
+## What to keep in mind
 
-- **No theorem from an ACL2 book has been imported.** The next step is to take
-  a first one, `nfix-when-natp`, all the way to a Lean theorem by hand.
-  Automation comes after that.
 - **When theorems are imported, two things will be trusted:** that ACL2 proved
   the theorem, and that its translation into Kestrel's formulas is faithful.
   Lean cannot check either of them.
