@@ -44,6 +44,14 @@ def callNfix (t : Term) : Term :=
 def callMakeListAc (t1 t2 t3 : Term) : Term :=
   .call (acl2Sym "MAKE-LIST-AC") [t1, t2, t3]
 
+/-- A call of `EQ`. -/
+def callEq (t1 t2 : Term) : Term :=
+  .call (lispSym "EQ") [t1, t2]
+
+/-- A call of `TRUE-LISTP`. -/
+def callTrueListp (t : Term) : Term :=
+  .call (acl2Sym "TRUE-LISTP") [t]
+
 --------------------------------------------------------------------------------
 
 /-!
@@ -75,9 +83,20 @@ def makeListAcDef : Formula :=
                               (varName "VAL")
                               (callCons (varName "VAL") (varName "AC"))))
 
+/-- The definition of `EQ`. -/
+def eqDef : Formula :=
+  .eq (callEq (varName "X") (varName "Y")) (callEqual (varName "X") (varName "Y"))
+
+/-- The definition of `TRUE-LISTP`. -/
+def trueListpDef : Formula :=
+  .eq (callTrueListp (varName "X"))
+      (callIf (callConsp (varName "X"))
+              (callTrueListp (callCdr (varName "X")))
+              (callEq (varName "X") constNil))
+
 /-- The context `Φ`: the definitions that the theorems may use. -/
 def Φ : Finset Formula :=
-  {zpDef, nfixDef, makeListAcDef}
+  {zpDef, nfixDef, makeListAcDef, eqDef, trueListpDef}
 
 --------------------------------------------------------------------------------
 
@@ -102,6 +121,50 @@ the formula of `LEN-OF-MAKE-LIST-AC` is provable from the definitions in `Φ`
 The evidence is that ACL2 certified the book; Lean does not check it.
 -/
 axiom isTheorem_lenOfMakeListAc : IsTheorem Φ lenOfMakeListAcFormula
+
+/-- The theorem `TRUE-LISTP-OF-MAKE-LIST-AC-TYPE`, as a term. -/
+def trueListpOfMakeListAcType : Term :=
+  callImplies (callTrueListp (varName "ACC"))
+              (callTrueListp (callMakeListAc (varName "N")
+                                             (varName "VAL")
+                                             (varName "ACC")))
+
+/-- The theorem `TRUE-LISTP-OF-MAKE-LIST-AC-TYPE`, as a formula: the term is not `NIL`. -/
+def trueListpOfMakeListAcTypeFormula : Formula :=
+  .neq trueListpOfMakeListAcType constNil
+
+/--
+**Trusted, not proved in Lean.**
+What we trust is exactly this: in Kestrel's proof system,
+the formula of `TRUE-LISTP-OF-MAKE-LIST-AC-TYPE` is provable from the definitions in `Φ`
+(and from the built-in axioms, which the proof system always has).
+The evidence is that ACL2 certified the book; Lean does not check it.
+-/
+axiom isTheorem_trueListpOfMakeListAcType : IsTheorem Φ trueListpOfMakeListAcTypeFormula
+
+/-- The theorem `CHARACTER-LISTP-OF-MAKE-LIST-AC`, as a term. -/
+def characterListpOfMakeListAc : Term :=
+  callEqual (callCharacterListp (callMakeListAc (varName "N")
+                                                (varName "X")
+                                                (varName "AC")))
+            (callIf (callCharacterListp (varName "AC"))
+                    (callIf (callCharacterp (varName "X"))
+                            (callCharacterp (varName "X"))
+                            (callZp (varName "N")))
+                    constNil)
+
+/-- The theorem `CHARACTER-LISTP-OF-MAKE-LIST-AC`, as a formula: the term is not `NIL`. -/
+def characterListpOfMakeListAcFormula : Formula :=
+  .neq characterListpOfMakeListAc constNil
+
+/--
+**Trusted, not proved in Lean.**
+What we trust is exactly this: in Kestrel's proof system,
+the formula of `CHARACTER-LISTP-OF-MAKE-LIST-AC` is provable from the definitions in `Φ`
+(and from the built-in axioms, which the proof system always has).
+The evidence is that ACL2 certified the book; Lean does not check it.
+-/
+axiom isTheorem_characterListpOfMakeListAc : IsTheorem Φ characterListpOfMakeListAcFormula
 
 --------------------------------------------------------------------------------
 

@@ -353,7 +353,8 @@ it.
 - ✅ The audit trail: the book, ACL2's stored (translated) form of the theorem and
   of the definitions, the Kestrel formula `φ` and the context `Φ`.
 - ✅ The Layer 0 axiom `IsTheorem Φ φ`, where `Φ` has the definitions of `zp`,
-  `nfix` and `make-list-ac`. Why this `Φ` is enough is in `IMPORTS.md`.
+  `nfix` and `make-list-ac`. Why this `Φ` is enough is in `IMPORTS.md`. Step 4a
+  added two more definitions, for the other theorems of the book.
 - ✅ The check of the axioms (D53) also covers `ACL2Books/`. It accepts there only
   axioms of the form `IsTheorem Φ φ`, in the files that the script writes.
 
@@ -442,9 +443,14 @@ Doing this by hand is for this one theorem. The other imports keep their axioms.
 
 ### Step 4a: the next imports
 
-- ☐ **The other two theorems of `make-list-ac`.** One needs `true-listp`, whose
-  stored definition calls `EQ`, which is not in the model yet. The other needs
-  nothing new.
+- ✅ **The other two theorems of `make-list-ac`.** What they cost is below.
+  - `true-listp-of-make-list-ac-type` needs `true-listp`, whose stored definition
+    calls `EQ`. Both are now in `ACL2Books/ACL2Functions/`. It has no version about
+    Lean's types, since every Lean list ends properly.
+  - `character-listp-of-make-list-ac` needs no new function. Its version about Lean's
+    types, `character_listp_of_make_list_ac`, holds for any property of the elements:
+    an element with the property is translated to a character, and any other to `NIL`.
+  - The three theorems share one context `Φ`, with five definitions (D55).
 - ☐ **`finalcdr`, from the same collection.** It needs `finalcdr`, `append`,
   `nthcdr` and `true-listp`. The first three return parts of their inputs, so
   this is the real test of what the filter costs. After it, look again at D54.
@@ -457,6 +463,28 @@ Doing this by hand is for this one theorem. The other imports keep their axioms.
   - A change of package environment needs a separate argument (D27).
 - ☐ **One exact version of ACL2 for all imports,** agreed with Kestrel (D55).
 - ☐ Before broad automation, import a theorem from a book that declares a package.
+
+**What the filter cost for the other two theorems of `make-list-ac`,** in the same
+categories as in Step 4, Part 2. These are the lines that were added:
+
+| | What | Lines |
+| --- | --- | --- |
+| a | preservation: `eq` 2, `true-listp` 4 | 6 |
+| b | the dictionary preserves well-formedness: 3 for each new function | 6 |
+| c | the assignment of the variables is well-formed, for `N`, `X`, `AC` | 5 |
+| c | no hypothesis on `n`: one lemma for the three theorems | 12 |
+| c | no hypothesis on `n`: using the lemma, 2 in each theorem | 4 |
+| c | other lines that state or pass on a hypothesis of the filter, 3 in each theorem | 6 |
+| d | **not a cost of the filter:** termination | 0 |
+
+- This is 39 lines. The lemma also made the proof of the first theorem 10 lines
+  shorter, so the filter takes 29 lines more than before.
+- `true-listp-of-make-list-ac-type` has the same variables as the first theorem, so it
+  reuses that assignment. The other one uses different names, and needs its own.
+- The termination of `true-listp` needs no proof: the test `CONSP` is written as a
+  pattern, and Lean sees that the list gets shorter.
+- The version about Lean's types has 4 more lines for the filter: the translated
+  elements are well-formed.
 
 ### Step 5: automation
 

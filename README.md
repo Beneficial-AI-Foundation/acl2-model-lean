@@ -78,6 +78,8 @@ It rests on the axiom `isTheorem_lenOfMakeListAc`, which says that ACL2 proved t
 theorem, and on Lean's three standard axioms.
 [`IMPORTS.md`](docs/IMPORTS.md) explains what this axiom assumes.
 
+The other two theorems of the same book are imported too, each with its own axiom.
+
 ## What to keep in mind
 
 - **For each imported theorem, two things are trusted:** that ACL2 proved
@@ -180,15 +182,15 @@ For the connection to Lean's own rational numbers, see
 small example: from ACL2's axiom that addition is commutative, it derives the
 same fact about Lean's rationals. The same folder has the natural numbers and lists.
 
-For the first imported theorem, read the files of
+For the first imported book, read the files of
 [`ACL2Books/ListsLight/MakeListAc/`](ACL2Books/ListsLight/MakeListAc/) in this order:
 
 1. [`Formulas.lean`](ACL2Books/ListsLight/MakeListAc/Formulas.lean): the formulas and
-   the axiom, written by the script
+   the axioms, written by the script
    [`extract_book.py`](scripts/extract_book.py) from ACL2's answers.
-2. [`Theorems.lean`](ACL2Books/ListsLight/MakeListAc/Theorems.lean): the theorem about
+2. [`Theorems.lean`](ACL2Books/ListsLight/MakeListAc/Theorems.lean): the theorems about
    ACL2 values, through soundness.
-3. [`Corollaries.lean`](ACL2Books/ListsLight/MakeListAc/Corollaries.lean): the theorem
+3. [`Corollaries.lean`](ACL2Books/ListsLight/MakeListAc/Corollaries.lean): the theorems
    about Lean's own types.
 
 For an example with functions that are not built in, see

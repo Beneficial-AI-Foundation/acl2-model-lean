@@ -1999,8 +1999,15 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
   `COMMON-LISP` (978 symbols instead of 973), so these five have another home
   package there. The first theorem and its definitions use none of them, and the
   script stops if it meets one.
-- **The context `Φ`** has the definitions that the theorem needs and that are not
-  built in. The reasons, for each theorem, are in `IMPORTS.md`.
+- **One context `Φ` per book,** shared by its theorems. It has the definitions that they
+  need together and that are not built in. The reasons, for each theorem, are in
+  `IMPORTS.md`.
+  - When another theorem of the book is added, `Φ` can grow, and then the axioms of the
+    earlier theorems change too. This is safe: a larger `Φ` makes them weaker
+    (`IsTheorem.mono`), and every formula of `Φ` is proved true in the model.
+  - Why not one `Φ` per theorem: they could still share the dictionary and the proofs of
+    the definitions, but these would have to be put together separately for each theorem.
+    With one `Φ` this is done once, and there is one context to inspect.
 - **A theorem must come from its book.** The script stops if ACL2 already knows the
   theorem before it loads the book. Definitions may come from ACL2 itself, as here.
 - **The trusted axioms are checked in two ways,** locally and on GitHub:

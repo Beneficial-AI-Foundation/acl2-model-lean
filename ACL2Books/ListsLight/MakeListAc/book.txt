@@ -5,7 +5,11 @@
 book kestrel/lists-light/make-list-ac
 
 theorem ACL2::LEN-OF-MAKE-LIST-AC
+theorem ACL2::TRUE-LISTP-OF-MAKE-LIST-AC-TYPE
+theorem ACL2::CHARACTER-LISTP-OF-MAKE-LIST-AC
 
 definition ACL2::ZP
 definition ACL2::NFIX
 definition ACL2::MAKE-LIST-AC
+definition COMMON-LISP::EQ
+definition ACL2::TRUE-LISTP

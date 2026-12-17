@@ -55,6 +55,10 @@ theorem wellFormed_zp (env : PackageEnv) (x : Value) : WellFormed env (zp x) := 
   simp [zp, Value.ofNat, Value.ofRat, Builtin.integerp, Builtin.lessThan, Builtin.numberParts,
         Builtin.not, hPos]
 
+/-- `ZP` is true for a natural number exactly when it is 0. -/
+theorem zp_ofNat_ne_nil_iff (n : Nat) : zp (Value.ofNat n) ≠ .nil ↔ n = 0 := by
+  cases n <;> simp [Value.t_ne_nil]
+
 --------------------------------------------------------------------------------
 
 /-!

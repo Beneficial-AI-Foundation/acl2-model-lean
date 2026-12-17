@@ -78,6 +78,16 @@ theorem Builtin.lenNat_ofListWith (f : α → Value) (l : List α) :
   rw [Builtin.len, Builtin.lenNat_ofListWith]
   rfl
 
+/-- `CHARACTER-LISTP` of an encoded list is true exactly when every element becomes a character. -/
+theorem Builtin.characterListp_ofListWith_ne_nil_iff (f : α → Value) (l : List α) :
+    Builtin.characterListp (Value.ofListWith f l) ≠ .nil
+      ↔ ∀ x ∈ l, Builtin.characterp (f x) ≠ .nil := by
+  induction l with
+  | nil => exact iff_of_true Value.t_ne_nil (by simp)
+  | cons x l ih =>
+    rw [Value.ofListWith_cons, List.forall_mem_cons, ← ih]
+    cases f x <;> simp [Builtin.characterListp, Builtin.characterp, Value.t_ne_nil]
+
 --------------------------------------------------------------------------------
 
 /-!
@@ -89,6 +99,8 @@ theorem Builtin.lenNat_ofListWith (f : α → Value) (l : List α) :
 #guard Value.ofListWith (Value.ofListWith Value.ofNat) [[1], []]
   == .cons (.cons (.number 1 0) .nil) (.cons .nil .nil)
 #guard Builtin.len (Value.ofListWith Value.ofNat [7, 7, 7]) == Value.ofNat 3
+#guard Builtin.characterListp (Value.ofListWith .character [65, 66]) == .t
+#guard Builtin.characterListp (Value.ofListWith Value.ofNat [1]) == .nil
 
 --------------------------------------------------------------------------------
 
