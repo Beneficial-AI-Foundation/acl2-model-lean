@@ -1978,6 +1978,16 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
     when a book declares a new package, whichever design we use.
 - **When to look again:** after the first two books (Steps 4 and 4a), with the
   measured number of lines. Switching then costs little more than now.
+- **Also considered:** a structure that holds a value and its proof, with
+  `by decide` as the default proof. Not used: the existing subtype does the same and
+  keeps Lean's lemmas and notation. The default proof works only for concrete
+  values, and not for all of them (`ACL2::FOO` needs `by decide +kernel`).
+  - If a statement about ACL2 values needs a shorter form, we will name the subtype:
+    `abbrev GoodValue (env : PackageEnv) := {v : Value // WellFormed env v}`.
+  - Building the model itself on such a type would not remove the preservation
+    proofs. It would move them into the definitions.
+- **First, make the proofs shorter:** automate the routine parts of the preservation
+  proofs before changing the design (Step 4a in PLAN.md).
 
 ## D55. How books are imported (2026-12-16)
 
