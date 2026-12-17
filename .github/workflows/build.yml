@@ -45,3 +45,10 @@ jobs:
           done
           git add --all ACL2Books
           git diff --cached --exit-code -- ACL2Books
+
+      # The map of the imported theorems must be what the script writes from the books.
+      - name: Check the map of the theorems
+        run: |
+          rm docs/THEOREMS.md
+          lake env lean scripts/write_theorems.lean
+          git diff --exit-code -- docs/THEOREMS.md

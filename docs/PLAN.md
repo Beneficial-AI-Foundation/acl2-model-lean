@@ -451,6 +451,7 @@ Doing this by hand is for this one theorem. The other imports keep their axioms.
     types, `character_listp_of_make_list_ac`, holds for any property of the elements:
     an element with the property is translated to a character, and any other to `NIL`.
   - The three theorems share one context `Φ`, with five definitions (D55).
+- ✅ **A map of the imported theorems,** `THEOREMS.md`, written by a script (D55).
 - ☐ **`finalcdr`, from the same collection.** It needs `finalcdr`, `append`,
   `nthcdr` and `true-listp`. The first three return parts of their inputs, so
   this is the real test of what the filter costs. After it, look again at D54.

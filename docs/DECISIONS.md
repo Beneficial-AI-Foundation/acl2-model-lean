@@ -2043,6 +2043,11 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 - **Showing that a theorem comes from ACL2.** A statement about Lean's types does not
   show it. So the docstring gives the ACL2 theorem, and `#print axioms` under
   `#guard_msgs` follows the theorem: the build fails if its axioms change.
+- **A map of the imported theorems,** `THEOREMS.md`, is written by
+  `scripts/write_theorems.lean`. A version about Lean's types is listed under an ACL2
+  theorem only if its proof uses the axiom of that theorem, which Lean records. If there
+  is no such version, the docstring of the `_value` theorem has to say why. GitHub writes
+  the map again, and fails if it differs.
 
 ## D56. The examples are a separate library (2026-12-16)
 

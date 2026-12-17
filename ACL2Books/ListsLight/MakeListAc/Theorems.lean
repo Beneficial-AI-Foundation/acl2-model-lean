@@ -279,6 +279,9 @@ if `acc` is a list that ends in `NIL`, so is `acc` with `n` copies of `val` in f
 What `TRUE-LISTP` means is proved in `trueListp_ne_nil_iff`.
 
 There is no condition on `n`, as in `len_of_make_list_ac_value`.
+
+**No version about Lean's own types:** every list in Lean ends properly,
+so it would say nothing.
 -/
 theorem true_listp_of_make_list_ac_type_value (env : PackageEnv) (hValid : env.Valid)
     (n val acc : Value) (hVal : WellFormed env val) (hAcc : WellFormed env acc)

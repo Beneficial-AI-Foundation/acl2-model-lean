@@ -79,6 +79,7 @@ theorem, and on Lean's three standard axioms.
 [`IMPORTS.md`](docs/IMPORTS.md) explains what this axiom assumes.
 
 The other two theorems of the same book are imported too, each with its own axiom.
+[`THEOREMS.md`](docs/THEOREMS.md) lists all the imported theorems and their Lean names.
 
 ## What to keep in mind
 
@@ -202,6 +203,8 @@ In `docs/`:
 - [`PLAN.md`](docs/PLAN.md): the goal, the steps and their status.
 - [`DECISIONS.md`](docs/DECISIONS.md): the design decisions and their reasons.
 - [`AXIOMS.md`](docs/AXIOMS.md): the built-in axioms, one by one.
+- [`THEOREMS.md`](docs/THEOREMS.md): a map of the imported theorems, from each ACL2 book
+  to Lean.
 - [`IMPORTS.md`](docs/IMPORTS.md): for each imported theorem, what we trust and why.
 - [`PILOT.md`](docs/PILOT.md): a trial with a recursive function and its
   stopping test.
