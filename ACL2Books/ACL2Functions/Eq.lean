@@ -12,14 +12,13 @@ import ACL2Model.WellFormedness
 /-!
 # The Function `EQ`
 
-`(EQ X Y)` tests whether two values are equal.
-In the logic it is the same as `EQUAL`; only its guard is different,
-and guards are not part of the logic.
-The definition that ACL2 stores is
+`(EQ X Y)` tests whether two values are equal. In the logic it is the same as `EQUAL`,
+which is how ACL2 stores its definition:
 
 `(EQUAL X Y)`
 
-and the Lean meaning is transcribed from it (D33).
+The two differ only when ACL2 runs: `EQ` is faster, and ACL2 checks that it is used only
+on symbols. That check is not part of the logic.
 -/
 
 --------------------------------------------------------------------------------
@@ -34,7 +33,7 @@ open ACL2.Model
 def eq (x y : Value) : Value :=
   Builtin.equal x y
 
-/-- `EQ` preserves well-formedness. -/
+/-- `EQ` always returns `T` or `NIL`, so its result is well-formed. -/
 theorem wellFormed_eq (env : PackageEnv) (x y : Value) : WellFormed env (eq x y) :=
   wellFormed_ofBool env _
 
@@ -43,7 +42,8 @@ theorem wellFormed_eq (env : PackageEnv) (x y : Value) : WellFormed env (eq x y)
 /-!
 ## Checks
 
-The expected values come from running ACL2 8.7, with guard checking off.
+The expected values come from ACL2 8.7, run with guard checking off, so that it accepts
+any arguments, as the logic does.
 -/
 
 section Checks

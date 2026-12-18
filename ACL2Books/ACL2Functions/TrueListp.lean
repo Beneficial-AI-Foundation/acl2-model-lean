@@ -16,13 +16,11 @@ import ACL2Books.ACL2Functions.Eq
 
 `(TRUE-LISTP X)` tests whether `X` is a list that ends in `NIL`:
 it is true for `(1 2)`, and false for `(1 2 . 3)` and for `7`.
-The definition that ACL2 stores is
+The Lean meaning follows the definition that ACL2 stores:
 
 `(IF (CONSP X) (TRUE-LISTP (CDR X)) (EQ X 'NIL))`
 
-and the Lean meaning is transcribed from it (D33).
-The test `(CONSP X)` is written as a pattern,
-so that Lean sees that the recursion ends.
+The test `(CONSP X)` is written as a pattern, so that Lean sees that the recursion ends.
 -/
 
 --------------------------------------------------------------------------------
@@ -39,7 +37,7 @@ def trueListp (x : Value) : Value :=
   | .cons _ rest => trueListp rest
   | x => eq x .nil
 
-/-- `TRUE-LISTP` preserves well-formedness. -/
+/-- `TRUE-LISTP` always returns `T` or `NIL`, so its result is well-formed. -/
 theorem wellFormed_trueListp (env : PackageEnv) (x : Value) : WellFormed env (trueListp x) := by
   induction x with
   | cons _ _ _ ih => exact ih
@@ -65,7 +63,8 @@ theorem trueListp_ne_nil_iff (x : Value) :
 /-!
 ## Checks
 
-The expected values come from running ACL2 8.7, with guard checking off.
+The expected values come from ACL2 8.7, run with guard checking off, so that it accepts
+any arguments, as the logic does.
 -/
 
 section Checks

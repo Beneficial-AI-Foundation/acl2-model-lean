@@ -12,13 +12,12 @@ import ACL2Model.LeanTypes.Nat
 /-!
 # The Function `NFIX`
 
-`(NFIX X)` turns any value into a natural number:
-it returns `X` if `X` is one, and 0 otherwise.
-The definition that ACL2 stores is
+`(NFIX X)` turns any value into a natural number: it returns `X` if `X` is one, and 0
+otherwise. For example, `(NFIX 3)` is 3, and `(NFIX -2)` and `(NFIX "A")` are 0.
+
+The Lean meaning follows the definition that ACL2 stores:
 
 `(IF (IF (INTEGERP X) (NOT (< X '0)) 'NIL) X '0)`
-
-and the Lean meaning is transcribed from it (D33).
 -/
 
 --------------------------------------------------------------------------------
@@ -36,7 +35,7 @@ def nfix (x : Value) : Value :=
   then .number 0 0
   else x
 
-/-- `NFIX` preserves well-formedness. -/
+/-- `NFIX` of a well-formed value is well-formed. -/
 theorem wellFormed_nfix (env : PackageEnv) (x : Value) (hx : WellFormed env x) :
     WellFormed env (nfix x) :=
   wellFormed_if _ x (.number 0 0) hx (wellFormed_number env 0 0)
@@ -58,7 +57,8 @@ theorem wellFormed_nfix (env : PackageEnv) (x : Value) (hx : WellFormed env x) :
 /-!
 ## Checks
 
-The expected values come from running ACL2 8.7, with guard checking off.
+The expected values come from ACL2 8.7, run with guard checking off, so that it accepts
+any arguments, as the logic does.
 -/
 
 section Checks

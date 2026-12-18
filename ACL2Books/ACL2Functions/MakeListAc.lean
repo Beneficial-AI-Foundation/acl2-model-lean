@@ -14,15 +14,15 @@ import ACL2Books.ACL2Functions.Zp
 /-!
 # The Function `MAKE-LIST-AC`
 
-`(MAKE-LIST-AC N VAL AC)` puts `N` copies of `VAL` in front of `AC`.
-The definition that ACL2 stores is
+`(MAKE-LIST-AC N VAL AC)` puts `N` copies of `VAL` in front of `AC`. For example,
+`(MAKE-LIST-AC 2 'A '(B))` is `(A A B)`.
+
+The Lean meaning follows the definition that ACL2 stores:
 
 `(IF (ZP N) AC (MAKE-LIST-AC (BINARY-+ '-1 N) VAL (CONS VAL AC)))`
 
-and the Lean meaning is transcribed from it (D33).
-Lean accepts the recursion with the explicit measure `natMeasure`.
-The definition, the proof that it terminates, and the proof of preservation
-are copied from the pilot, `ACL2Examples/Pilot.lean`.
+Lean accepts a recursion only if it sees that it ends. Here `N` goes down by 1 until `ZP`
+stops it, and `natMeasure` says this in a form that Lean can check.
 -/
 
 --------------------------------------------------------------------------------
@@ -36,10 +36,9 @@ universe u
 --------------------------------------------------------------------------------
 
 /--
-The termination measure of `MAKE-LIST-AC`:
-the numerator of a rational, as a natural number, and 0 otherwise.
-On a non-negative integer `n` it is `n`, which is ACL2's `(acl2-count n)`;
-that is where the recursion happens.
+A natural number that goes down at each recursive call of `MAKE-LIST-AC`:
+`n` itself for a natural number `n`. For other values it is never used, and it is 0 for
+non-numbers.
 -/
 def natMeasure (n : Value) : Nat :=
   match n with
@@ -84,7 +83,7 @@ def makeListAc (n val ac : Value) : Value :=
 termination_by natMeasure n
 decreasing_by exact natMeasure_decreases n h
 
-/-- `MAKE-LIST-AC` preserves well-formedness. -/
+/-- If `val` and `ac` are well-formed, so is the result of `MAKE-LIST-AC`. -/
 theorem wellFormed_makeListAc (env : PackageEnv) (n val ac : Value)
     (hVal : WellFormed env val) (hAc : WellFormed env ac) :
     WellFormed env (makeListAc n val ac) := by
@@ -120,7 +119,6 @@ theorem makeListAc_ofNat_ofListWith {α : Type u} (f : α → Value) (n : Nat) (
   | succ n ih =>
     rw [makeListAc]
     simp only [zp_ofNat_succ, ↓reduceDIte, binaryPlus_neg_one_ofNat_succ]
-    -- `(CONS (f v) …)` is the encoding of `v :: l`.
     exact (ih (v :: l)).trans (by rw [List.replicate_succ', List.append_assoc]; rfl)
 
 --------------------------------------------------------------------------------
@@ -128,7 +126,8 @@ theorem makeListAc_ofNat_ofListWith {α : Type u} (f : α → Value) (n : Nat) (
 /-!
 ## Checks
 
-The expected values come from running ACL2 8.7, with guard checking off.
+The expected values come from ACL2 8.7, run with guard checking off, so that it accepts
+any arguments, as the logic does.
 -/
 
 section Checks

@@ -12,13 +12,13 @@ import ACL2Model.LeanTypes.Nat
 /-!
 # The Function `ZP`
 
-`(ZP X)` is the usual stopping test of a recursion on natural numbers.
-The definition that ACL2 stores is
+`(ZP X)` is the usual test that stops a recursion on natural numbers: it is true unless
+`X` is a positive integer. For example, `(ZP 3)` is `NIL`, and `(ZP 0)`, `(ZP -1)` and
+`(ZP "A")` are `T`.
+
+The Lean meaning follows the definition that ACL2 stores:
 
 `(IF (INTEGERP X) (NOT (< '0 X)) 'T)`
-
-and the Lean meaning is transcribed from it (D33).
-It is copied from the pilot, `ACL2Examples/Pilot.lean`.
 -/
 
 --------------------------------------------------------------------------------
@@ -34,7 +34,7 @@ def zp (x : Value) : Value :=
   if Builtin.integerp x = .nil then .t
   else Builtin.not (Builtin.lessThan (.number 0 0) x)
 
-/-- `ZP` preserves well-formedness. -/
+/-- `ZP` always returns `T` or `NIL`, so its result is well-formed. -/
 theorem wellFormed_zp (env : PackageEnv) (x : Value) : WellFormed env (zp x) := by
   unfold zp
   split <;> simp [Builtin.not]
@@ -64,7 +64,8 @@ theorem zp_ofNat_ne_nil_iff (n : Nat) : zp (Value.ofNat n) ≠ .nil ↔ n = 0 :=
 /-!
 ## Checks
 
-The expected values come from running ACL2 8.7, with guard checking off.
+The expected values come from ACL2 8.7, run with guard checking off, so that it accepts
+any arguments, as the logic does.
 -/
 
 section Checks
