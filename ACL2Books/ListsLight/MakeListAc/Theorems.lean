@@ -17,16 +17,21 @@ import ACL2Books.ListsLight.MakeListAc.Formulas
 /-!
 # The Theorems of the Book, about ACL2 Values
 
-For each theorem of the book, `Formulas.lean` has an axiom that says "ACL2 proved it".
-Here each one becomes a theorem about the values of the model, in these steps:
+`Formulas.lean` has, for each theorem of the book, the axiom "ACL2 proved it from the
+definitions in `Φ`". Here each one becomes a theorem about ACL2 values, in four steps:
 
-1. the dictionary `world` gives `ZP`, `NFIX`, `MAKE-LIST-AC`, `EQ` and `TRUE-LISTP`
-   their Lean meanings, and it preserves well-formedness;
-2. their definitions, which are the formulas of `Φ`, are true in the model;
-3. by soundness, the theorem is true in the model;
-4. for the values of its variables, this is a statement about Lean functions.
+1. give each function of the book its Lean meaning, in the dictionary `world`;
+2. check that these meanings satisfy ACL2's definitions, that is, the formulas of `Φ`;
+3. by soundness, what ACL2 proved from `Φ` is then true. This is the only step that uses
+   the axiom;
+4. choose the values of the variables, and read the formula as a statement about the
+   Lean functions.
 
-The three theorems share steps 1 and 2. Only step 3 uses the axiom.
+Steps 1 and 2 are shared by the three theorems.
+
+The values of the model also include junk, such as the symbol `ACL2::CAR`, which does
+not exist in ACL2. The theorems hold for values without junk, called well-formed (D54).
+So `world` must not create junk, and the variables of a theorem must be well-formed.
 -/
 
 --------------------------------------------------------------------------------
@@ -41,10 +46,7 @@ open ACL2.Logic ACL2.Model ACL2.Books.ACL2Functions
 ## The Dictionary
 -/
 
-/--
-The dictionary of this book: `ZP`, `NFIX` and `TRUE-LISTP` with one argument,
-`EQ` with two, and `MAKE-LIST-AC` with three.
--/
+/-- The Lean meanings of the functions that the book uses and that are not built in. -/
 def world : Dictionary := fun f arity =>
   if f = acl2Sym "ZP" ∧ arity = 1 then some (unary zp)
   else if f = acl2Sym "NFIX" ∧ arity = 1 then some (unary nfix)
@@ -53,7 +55,7 @@ def world : Dictionary := fun f arity =>
   else if f = acl2Sym "TRUE-LISTP" ∧ arity = 1 then some (unary trueListp)
   else none
 
-/-- The dictionary preserves well-formedness, in every environment. -/
+/-- The functions of `world` create no junk. -/
 theorem world_preserves (env : PackageEnv) : DictionaryPreserves (WellFormed env) world := by
   intro f args g hg hArgs
   unfold world at hg
@@ -78,8 +80,6 @@ theorem world_preserves (env : PackageEnv) : DictionaryPreserves (WellFormed env
 
 /-!
 ## Evaluating Calls
-
-None of the five functions is built in, so a call goes to `world`.
 -/
 
 section Calls
@@ -116,9 +116,8 @@ end Calls
 /-!
 ## The Definitions Are True
 
-This checks the transcriptions: each Lean meaning satisfies
-exactly the definition that ACL2 stores.
-The proofs need no condition on the environment.
+The Lean meanings are written by hand from ACL2's definitions. These proofs check that
+they satisfy exactly the definitions that ACL2 stores.
 -/
 
 theorem trueInModel_zpDef (env : PackageEnv) : TrueInModel env world zpDef := by
@@ -126,7 +125,6 @@ theorem trueInModel_zpDef (env : PackageEnv) : TrueInModel env world zpDef := by
   rw [zpDef, holds_eq]
   simp only [evalTerm_callZp, evalTerm_callIf, evalTerm_callIntegerp, evalTerm_callNot,
              evalTerm_callLessThan, evalTerm_constZero, evalTerm_symT]
-  -- The transcription is the body, with `IF` unfolded.
   rfl
 
 theorem trueInModel_nfixDef (env : PackageEnv) : TrueInModel env world nfixDef := by
@@ -134,18 +132,15 @@ theorem trueInModel_nfixDef (env : PackageEnv) : TrueInModel env world nfixDef :
   rw [nfixDef, holds_eq]
   simp only [evalTerm_callNfix, evalTerm_callIf, evalTerm_callIntegerp, evalTerm_callNot,
              evalTerm_callLessThan, evalTerm_constZero, evalTerm_constNil]
-  -- The transcription is the body, with `IF` unfolded.
   rfl
 
 theorem trueInModel_makeListAcDef (env : PackageEnv) :
     TrueInModel env world makeListAcDef := by
   intro a _
   rw [makeListAcDef, holds_eq]
-  -- The quoted `-1` evaluates to `-1` by `evalTerm_int`.
   simp only [evalTerm_callMakeListAc, evalTerm_callIf, evalTerm_callZp,
              evalTerm_callBinaryPlus, evalTerm_int, evalTerm_callCons]
   generalize evalTerm env world a (varName "N") = n
-  -- One unfolding of the well-founded definition, by its equation lemma.
   conv_lhs => rw [makeListAc]
   by_cases h : zp n = .nil <;> simp [h, Builtin.«if», Builtin.cons]
 
@@ -153,7 +148,6 @@ theorem trueInModel_eqDef (env : PackageEnv) : TrueInModel env world eqDef := by
   intro a _
   rw [eqDef, holds_eq]
   simp only [evalTerm_callEq, evalTerm_callEqual]
-  -- The transcription is the body.
   rfl
 
 theorem trueInModel_trueListpDef (env : PackageEnv) :
@@ -162,7 +156,7 @@ theorem trueInModel_trueListpDef (env : PackageEnv) :
   rw [trueListpDef, holds_eq]
   simp only [evalTerm_callTrueListp, evalTerm_callIf, evalTerm_callConsp, evalTerm_callCdr,
              evalTerm_callEq, evalTerm_constNil]
-  -- The transcription has a pattern where the body has `CONSP`, so look at each kind of value.
+  -- The Lean meaning tests `CONSP` with a pattern, so look at each kind of value.
   cases evalTerm env world a (varName "X") <;> rfl
 
 /-- Every formula of `Φ` is true in the model. -/
@@ -181,14 +175,13 @@ theorem trueInModel_Φ (env : PackageEnv) : ∀ ψ ∈ Φ, TrueInModel env world
 /-!
 ## No Condition on `N`
 
-The axioms are about well-formed values.
-But the value of `N` matters only if it is an integer, and integers are well-formed.
-So the three theorems need no hypothesis about it.
+The value of `N` matters only if it is an integer, and integers are never junk.
+So the theorems below need no hypothesis that `N` is well-formed.
 -/
 
 /--
-For every `n` there is a well-formed value that `ZP`, `NFIX` and `MAKE-LIST-AC`
-do not distinguish from `n`: `n` itself if it is an integer, and `NIL` otherwise.
+`ZP`, `NFIX` and `MAKE-LIST-AC` treat every `n` like a well-formed value:
+`n` itself if it is an integer, and `NIL` otherwise.
 -/
 theorem exists_wellFormed_count (env : PackageEnv) (n : Value) :
     ∃ m, WellFormed env m ∧ zp n = zp m ∧ nfix n = nfix m ∧
@@ -229,7 +222,7 @@ theorem wellFormed_assignment (env : PackageEnv) (n val acc : Value) (hn : WellF
   unfold assignment
   split_ifs <;> first | assumption | exact wellFormed_nil env
 
-/-- The length of `n` copies of `val` in front of `acc`, if `n` is well-formed too. -/
+/-- `len_of_make_list_ac_value`, with the extra hypothesis that `n` is well-formed. -/
 theorem len_of_make_list_ac_value_of_wellFormed (env : PackageEnv) (hValid : env.Valid)
     (n val acc : Value) (hn : WellFormed env n) (hVal : WellFormed env val)
     (hAcc : WellFormed env acc) :
@@ -239,20 +232,16 @@ theorem len_of_make_list_ac_value_of_wellFormed (env : PackageEnv) (hValid : env
   rw [lenOfMakeListAcFormula, holds_neq_constNil] at h
   simp only [lenOfMakeListAc, evalTerm_callEqual, evalTerm_callLen, evalTerm_callMakeListAc,
              evalTerm_callBinaryPlus, evalTerm_callNfix] at h
-  -- From ACL2's `EQUAL` to equality of values.
   rw [Value.isNonNil_equal] at h
-  -- The variables evaluate to `n`, `val` and `acc`.
   have hN : evalTerm env world (assignment n val acc) (varName "N") = n := rfl
   have hV : evalTerm env world (assignment n val acc) (varName "VAL") = val := rfl
   have hA : evalTerm env world (assignment n val acc) (varName "ACC") = acc := rfl
   rwa [hN, hV, hA] at h
 
 /--
-The imported theorem, for the values of the model:
-the length of `n` copies of `val` in front of `acc` is `(NFIX n)` plus the length of `acc`.
+Putting `n` copies of `val` in front of `acc` adds `(NFIX n)` to the length.
 
-There is no condition on `n`. If it is not an integer, it gives the same results as `NIL`,
-so it does not matter whether it is well-formed.
+From ACL2's `len-of-make-list-ac`.
 -/
 theorem len_of_make_list_ac_value (env : PackageEnv) (hValid : env.Valid) (n val acc : Value)
     (hVal : WellFormed env val) (hAcc : WellFormed env acc) :
@@ -274,11 +263,10 @@ theorem trueInModel_trueListpOfMakeListAcType (env : PackageEnv) (hValid : env.V
     trueListpOfMakeListAcTypeFormula isTheorem_trueListpOfMakeListAcType
 
 /--
-The imported theorem, for the values of the model:
-if `acc` is a list that ends in `NIL`, so is `acc` with `n` copies of `val` in front.
-What `TRUE-LISTP` means is proved in `trueListp_ne_nil_iff`.
+If `acc` is a list that ends in `NIL`, so is `acc` with `n` copies of `val` in front.
 
-There is no condition on `n`, as in `len_of_make_list_ac_value`.
+From ACL2's `true-listp-of-make-list-ac-type`. What `TRUE-LISTP` means is proved in
+`trueListp_ne_nil_iff`.
 
 **No version about Lean's own types:** every list in Lean ends properly,
 so it would say nothing.
@@ -289,15 +277,12 @@ theorem true_listp_of_make_list_ac_type_value (env : PackageEnv) (hValid : env.V
     trueListp (makeListAc n val acc) ≠ .nil := by
   obtain ⟨m, hm, _, _, hMake⟩ := exists_wellFormed_count env n
   rw [hMake]
-  -- The variables are `N`, `VAL` and `ACC`, as in the theorem about the length.
   have h := trueInModel_trueListpOfMakeListAcType env hValid (assignment m val acc)
     (wellFormed_assignment env m val acc hm hVal hAcc)
   rw [trueListpOfMakeListAcTypeFormula, holds_neq_constNil] at h
   simp only [trueListpOfMakeListAcType, evalTerm_callImplies, evalTerm_callTrueListp,
              evalTerm_callMakeListAc] at h
-  -- From ACL2's `IMPLIES` to Lean's implication.
   rw [Value.isNonNil_implies] at h
-  -- The variables evaluate to `m`, `val` and `acc`.
   exact h hList
 
 --------------------------------------------------------------------------------
@@ -314,7 +299,7 @@ theorem trueInModel_characterListpOfMakeListAc (env : PackageEnv) (hValid : env.
 
 /--
 The assignment of `n`, `x` and `ac` to `N`, `X` and `AC`, and of `NIL` to the rest.
-The theorem about characters uses these names, and not `N`, `VAL` and `ACC`.
+The theorem about characters uses these names for its variables.
 -/
 def assignmentNXAc (n x ac : Value) : Assignment := fun s =>
   if s = acl2Sym "N" then n
@@ -329,11 +314,10 @@ theorem wellFormed_assignmentNXAc (env : PackageEnv) (n x ac : Value) (hn : Well
   split_ifs <;> first | assumption | exact wellFormed_nil env
 
 /--
-The imported theorem, for the values of the model:
-`n` copies of `x` in front of `ac` are a list of characters
-if `ac` is one, and `x` is a character or there are no copies.
+`n` copies of `x` in front of `ac` are a list of characters exactly when `ac` is one, and
+`x` is a character or `(ZP n)` holds.
 
-There is no condition on `n`, as in `len_of_make_list_ac_value`.
+From ACL2's `character-listp-of-make-list-ac`.
 -/
 theorem character_listp_of_make_list_ac_value (env : PackageEnv) (hValid : env.Valid)
     (n x ac : Value) (hx : WellFormed env x) (hAc : WellFormed env ac) :
@@ -349,9 +333,7 @@ theorem character_listp_of_make_list_ac_value (env : PackageEnv) (hValid : env.V
   simp only [characterListpOfMakeListAc, evalTerm_callEqual, evalTerm_callCharacterListp,
              evalTerm_callMakeListAc, evalTerm_callIf, evalTerm_callCharacterp,
              evalTerm_callZp, evalTerm_constNil] at h
-  -- From ACL2's `EQUAL` to equality of values.
   rw [Value.isNonNil_equal] at h
-  -- The variables evaluate to `m`, `x` and `ac`, and ACL2's `IF` is Lean's.
   exact h
 
 --------------------------------------------------------------------------------
