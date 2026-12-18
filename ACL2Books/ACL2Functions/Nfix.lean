@@ -37,8 +37,8 @@ def nfix (x : Value) : Value :=
 
 /-- `NFIX` of a well-formed value is well-formed. -/
 theorem wellFormed_nfix (env : PackageEnv) (x : Value) (hx : WellFormed env x) :
-    WellFormed env (nfix x) :=
-  wellFormed_if _ x (.number 0 0) hx (wellFormed_number env 0 0)
+    WellFormed env (nfix x) := by
+  simp [nfix, hx]
 
 --------------------------------------------------------------------------------
 

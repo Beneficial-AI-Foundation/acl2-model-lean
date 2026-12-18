@@ -47,34 +47,22 @@ open ACL2.Logic ACL2.Model ACL2.Books.ACL2Functions
 -/
 
 /-- The Lean meanings of the functions that the book uses and that are not built in. -/
-def world : Dictionary := fun f arity =>
-  if f = acl2Sym "ZP" ∧ arity = 1 then some (unary zp)
-  else if f = acl2Sym "NFIX" ∧ arity = 1 then some (unary nfix)
-  else if f = acl2Sym "MAKE-LIST-AC" ∧ arity = 3 then some (ternary makeListAc)
-  else if f = lispSym "EQ" ∧ arity = 2 then some (binary eq)
-  else if f = acl2Sym "TRUE-LISTP" ∧ arity = 1 then some (unary trueListp)
-  else none
+def world : Dictionary := Dictionary.ofTable
+  [(acl2Sym "ZP",           1, unary zp),
+   (acl2Sym "NFIX",         1, unary nfix),
+   (acl2Sym "MAKE-LIST-AC", 3, ternary makeListAc),
+   (lispSym "EQ",           2, binary eq),
+   (acl2Sym "TRUE-LISTP",   1, unary trueListp)]
 
 /-- The functions of `world` create no junk. -/
 theorem world_preserves (env : PackageEnv) : DictionaryPreserves (WellFormed env) world := by
-  intro f args g hg hArgs
-  unfold world at hg
-  split at hg
-  · obtain rfl := Option.some.inj hg
-    exact wellFormed_zp env _
-  split at hg
-  · obtain rfl := Option.some.inj hg
-    exact wellFormed_nfix env _ (wellFormed_getD hArgs 0)
-  split at hg
-  · obtain rfl := Option.some.inj hg
-    exact wellFormed_makeListAc env _ _ _ (wellFormed_getD hArgs 1) (wellFormed_getD hArgs 2)
-  split at hg
-  · obtain rfl := Option.some.inj hg
-    exact wellFormed_eq env _ _
-  split at hg
-  · obtain rfl := Option.some.inj hg
-    exact wellFormed_trueListp env _
-  · cases hg
+  refine dictionaryPreserves_ofTable ?_
+  simp only [List.forall_mem_cons, List.not_mem_nil, IsEmpty.forall_iff, implies_true, and_true]
+  exact ⟨argsPreserve_unary fun x _ => wellFormed_zp env x,
+    argsPreserve_unary (wellFormed_nfix env),
+    argsPreserve_ternary fun n v a _ => wellFormed_makeListAc env n v a,
+    argsPreserve_binary fun x y _ _ => wellFormed_eq env x y,
+    argsPreserve_unary fun x _ => wellFormed_trueListp env x⟩
 
 --------------------------------------------------------------------------------
 

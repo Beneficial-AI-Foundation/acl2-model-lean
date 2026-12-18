@@ -80,6 +80,23 @@ variable (env : PackageEnv)
 @[simp] theorem wellFormed_ofBool (b : Bool) : WellFormed env (Value.ofBool b) := by
   cases b <;> simp [Value.ofBool]
 
+/-!
+The next three lemmas let `simp` go through the branches of a definition, so that
+most preservation proofs are one line.
+-/
+
+@[simp] theorem wellFormed_ite (c : Prop) [Decidable c] (x y : Value) :
+    WellFormed env (if c then x else y) ↔ (c → WellFormed env x) ∧ (¬c → WellFormed env y) := by
+  split <;> simp_all
+
+@[simp] theorem wellFormed_dite (c : Prop) [Decidable c] (x : c → Value) (y : ¬c → Value) :
+    WellFormed env (if h : c then x h else y h)
+      ↔ (∀ h, WellFormed env (x h)) ∧ (∀ h, WellFormed env (y h)) := by
+  split <;> simp_all
+
+@[simp] theorem wellFormed_not (x : Value) : WellFormed env (Builtin.not x) := by
+  simp [Builtin.not]
+
 /-- The witness symbol of `ACL2` is well-formed, in every environment. -/
 theorem wellFormed_witness_acl2 :
     WellFormed env (.symbol ⟨asciiBytes "ACL2", witnessName⟩) := by
@@ -148,15 +165,15 @@ theorem wellFormed_listOfSymbols (syms : List Symbol)
     simp only [Builtin.listOfSymbols, wellFormed_cons, wellFormed_symbol]
     exact ⟨h sym List.mem_cons_self, ih (fun s hs => h s (List.mem_cons_of_mem _ hs))⟩
 
-theorem wellFormed_if (x y z : Value) (hy : WellFormed env y) (hz : WellFormed env z) :
+@[simp] theorem wellFormed_if (x y z : Value) (hy : WellFormed env y) (hz : WellFormed env z) :
     WellFormed env (Builtin.«if» x y z) := by
   unfold Builtin.«if»; split <;> assumption
 
-theorem wellFormed_car (x : Value) (hx : WellFormed env x) :
+@[simp] theorem wellFormed_car (x : Value) (hx : WellFormed env x) :
     WellFormed env (Builtin.car x) := by
   cases x <;> simp_all [Builtin.car]
 
-theorem wellFormed_cdr (x : Value) (hx : WellFormed env x) :
+@[simp] theorem wellFormed_cdr (x : Value) (hx : WellFormed env x) :
     WellFormed env (Builtin.cdr x) := by
   cases x <;> simp_all [Builtin.cdr]
 
@@ -278,6 +295,15 @@ def DictionaryPreserves (wellFormed : Value → Prop) (dict : Dictionary) : Prop
 /-- A function on argument lists preserves well-formedness. -/
 def ArgsPreserve (wellFormed : Value → Prop) (g : List Value → Value) : Prop :=
   ∀ args : List Value, (∀ v ∈ args, wellFormed v) → wellFormed (g args)
+
+/-- A dictionary given by a table preserves well-formedness if each entry does. -/
+theorem dictionaryPreserves_ofTable {wellFormed : Value → Prop}
+    {table : List (Symbol × Nat × (List Value → Value))}
+    (h : ∀ entry ∈ table, ArgsPreserve wellFormed entry.2.2) :
+    DictionaryPreserves wellFormed (Dictionary.ofTable table) := by
+  intro f args g hDict hArgs
+  obtain ⟨entry, hFind, rfl⟩ := Option.map_eq_some_iff.mp hDict
+  exact h entry (List.mem_of_find?_eq_some hFind) args hArgs
 
 section Arguments
 
@@ -405,11 +431,8 @@ theorem Builtin.table_preserves {env : PackageEnv} (hValid : env.Valid) :
 
 /-- In a valid environment, the built-in dictionary preserves well-formedness. -/
 theorem Builtin.dictionary_preserves {env : PackageEnv} (hValid : env.Valid) :
-    DictionaryPreserves (WellFormed env) (Builtin.dictionary env) := by
-  intro f args g hDict hArgs
-  simp only [Builtin.dictionary, Option.map_eq_some_iff] at hDict
-  obtain ⟨entry, hFind, rfl⟩ := hDict
-  exact Builtin.table_preserves hValid entry (List.mem_of_find?_eq_some hFind) args hArgs
+    DictionaryPreserves (WellFormed env) (Builtin.dictionary env) :=
+  dictionaryPreserves_ofTable (Builtin.table_preserves hValid)
 
 /--
 In a valid environment, with a world that preserves

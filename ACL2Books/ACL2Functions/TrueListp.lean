@@ -39,9 +39,7 @@ def trueListp (x : Value) : Value :=
 
 /-- `TRUE-LISTP` always returns `T` or `NIL`, so its result is well-formed. -/
 theorem wellFormed_trueListp (env : PackageEnv) (x : Value) : WellFormed env (trueListp x) := by
-  induction x with
-  | cons _ _ _ ih => exact ih
-  | _ => exact wellFormed_eq env _ _
+  fun_induction trueListp x <;> simp_all [wellFormed_eq]
 
 /-- `TRUE-LISTP` is true exactly for the lists of values, written the way ACL2 writes lists. -/
 theorem trueListp_ne_nil_iff (x : Value) :

@@ -67,6 +67,13 @@ def ternary (g : Value → Value → Value → Value) (args : List Value) : Valu
   g (args.getD 0 .nil) (args.getD 1 .nil) (args.getD 2 .nil)
 
 /--
+The dictionary given by a table of `(symbol, arity, meaning)` entries. If two entries
+have the same symbol and arity, the first one counts.
+-/
+def Dictionary.ofTable (table : List (Symbol × Nat × (List Value → Value))) : Dictionary :=
+  fun f n => (table.find? (fun entry => entry.1 = f ∧ entry.2.1 = n)).map (fun entry => entry.2.2)
+
+/--
 The built-in functions defined so far, with their symbols and arities.
 
 The symbols are the ones in the `call...` abbreviations in `ACL2.Logic`;
@@ -136,9 +143,8 @@ def Builtin.table (env : PackageEnv) : List (Symbol × Nat × (List Value → Va
    (acl2Sym "BAD-ATOM<=",   2, binary Builtin.badAtomLeq)]
 
 /-- The dictionary of the built-in functions. -/
-def Builtin.dictionary (env : PackageEnv) : Dictionary := fun f n =>
-  ((Builtin.table env).find? (fun entry => entry.1 = f ∧ entry.2.1 = n)).map
-    (fun entry => entry.2.2)
+def Builtin.dictionary (env : PackageEnv) : Dictionary :=
+  Dictionary.ofTable (Builtin.table env)
 
 /--
 Apply the function symbol `f` to the argument values `args`.

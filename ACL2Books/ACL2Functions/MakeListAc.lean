@@ -87,15 +87,7 @@ decreasing_by exact natMeasure_decreases n h
 theorem wellFormed_makeListAc (env : PackageEnv) (n val ac : Value)
     (hVal : WellFormed env val) (hAc : WellFormed env ac) :
     WellFormed env (makeListAc n val ac) := by
-  induction n, ac using makeListAc.induct val with
-  | case1 n ac h ih =>
-    rw [makeListAc]
-    simp only [h, ↓reduceDIte]
-    exact ih (by simp [hVal, hAc])
-  | case2 n ac h =>
-    rw [makeListAc]
-    simp only [h, ↓reduceDIte]
-    exact hAc
+  fun_induction makeListAc n val ac <;> simp_all
 
 --------------------------------------------------------------------------------
 

@@ -36,8 +36,7 @@ def zp (x : Value) : Value :=
 
 /-- `ZP` always returns `T` or `NIL`, so its result is well-formed. -/
 theorem wellFormed_zp (env : PackageEnv) (x : Value) : WellFormed env (zp x) := by
-  unfold zp
-  split <;> simp [Builtin.not]
+  simp [zp]
 
 --------------------------------------------------------------------------------
 

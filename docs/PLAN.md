@@ -452,14 +452,15 @@ Doing this by hand is for this one theorem. The other imports keep their axioms.
     an element with the property is translated to a character, and any other to `NIL`.
   - The three theorems share one context `Φ`, with five definitions (D55).
 - ✅ **A map of the imported theorems,** `THEOREMS.md`, written by a script (D55).
-- ☐ **Shorter preservation proofs** (D54), before `finalcdr`:
-  - a small set of `simp` lemmas for the routine steps: constants, pairs and the
-    branches of an `IF`. The induction for a recursive function is still chosen by
-    hand;
-  - general lemmas for the dictionary of a book, reusing `argsPreserve_unary`,
-    `argsPreserve_binary` and `argsPreserve_ternary` from `WellFormedness.lean`;
-  - try them on the functions imported so far, and compare the number of lines
-    before and after.
+- ✅ **Shorter preservation proofs** (D54):
+  - `Dictionary.ofTable` builds a dictionary from a table of `(symbol, arity, meaning)`
+    entries, and `dictionaryPreserves_ofTable` proves it creates no junk if each entry
+    doesn't. The built-in dictionary and the book's `world` both use it.
+  - Three new `simp` lemmas go through the branches of `if` and `NOT`; `CAR`, `CDR` and
+    ACL2's `IF` are now `simp` lemmas too. So a preservation proof is one line:
+    `by simp [f]`, or `by fun_induction f … <;> simp_all` for a recursive function.
+    Don't give `simp_all` the recursive function itself: it unfolds it forever.
+  - Lines of the book and its functions: 818 → 795. The model gained 29 lines, once.
 - ☐ **`finalcdr`, from the same collection.** It needs `finalcdr`, `append`,
   `nthcdr` and `true-listp`. The first three return parts of their inputs, so
   this is the real test of what the filter costs. After it, look again at D54.
