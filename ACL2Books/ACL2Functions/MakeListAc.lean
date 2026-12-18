@@ -22,7 +22,7 @@ The Lean meaning follows the definition that ACL2 stores:
 `(IF (ZP N) AC (MAKE-LIST-AC (BINARY-+ '-1 N) VAL (CONS VAL AC)))`
 
 Lean accepts a recursion only if it sees that it ends. Here `N` goes down by 1 until `ZP`
-stops it, and `natMeasure` says this in a form that Lean can check.
+stops it. As in ACL2, the measure is `(ACL2-COUNT N)` (see `Zp.lean`).
 -/
 
 --------------------------------------------------------------------------------
@@ -35,53 +35,13 @@ universe u
 
 --------------------------------------------------------------------------------
 
-/--
-A natural number that goes down at each recursive call of `MAKE-LIST-AC`:
-`n` itself for a natural number `n`. For other values it is never used, and it is 0 for
-non-numbers.
--/
-def natMeasure (n : Value) : Nat :=
-  match n with
-  | .number re im => if im = 0 then re.num.toNat else 0
-  | _ => 0
-
-/-- When `ZP` is `NIL`, subtracting 1 decreases the measure. -/
-theorem natMeasure_decreases (n : Value) (h : zp n = .nil) :
-    natMeasure (Builtin.binaryPlus (.number (-1) 0) n) < natMeasure n := by
-  -- `zp n` is `NIL` only for an integer `k > 0`; then `n - 1` is `k - 1`.
-  have hInt : (Builtin.integerp n).IsNonNil := by
-    intro hNil
-    simp [zp, hNil] at h
-  have hPos : (Builtin.lessThan (.number 0 0) n).IsNonNil := by
-    intro hNil
-    simp [zp, hNil, Builtin.not] at h
-  obtain ⟨re, hDen, rfl⟩ := (Value.isNonNil_integerp n).mp hInt
-  simp [Builtin.numberParts] at hPos
-  have hRe : re = (re.num : Rat) := (Rat.ext rfl hDen.symm : (re.num : Rat) = re).symm
-  have hNum : 0 < re.num := by
-    rw [hRe] at hPos
-    exact_mod_cast hPos
-  have hMinus : (-1 + re) = ((re.num - 1 : Int) : Rat) := by
-    conv_lhs => rw [hRe]
-    push_cast
-    grind
-  have hAfter : natMeasure (Builtin.binaryPlus (.number (-1) 0) (.number re 0))
-      = (re.num - 1).toNat := by
-    simp only [Builtin.binaryPlus, Builtin.numberParts, natMeasure]
-    rw [hMinus, Rat.num_intCast]
-    simp
-  have hBefore : natMeasure (.number re 0) = re.num.toNat := by
-    simp [natMeasure]
-  rw [hAfter, hBefore]
-  omega
-
 /-- `MAKE-LIST-AC`: `n` copies of `val` in front of `ac`. -/
 def makeListAc (n val ac : Value) : Value :=
   if h : zp n = .nil then
     makeListAc (Builtin.binaryPlus (.number (-1) 0) n) val (.cons val ac)
   else ac
-termination_by natMeasure n
-decreasing_by exact natMeasure_decreases n h
+termination_by Builtin.acl2CountNat n
+decreasing_by exact acl2CountNat_decreases n h
 
 /-- If `val` and `ac` are well-formed, so is the result of `MAKE-LIST-AC`. -/
 theorem wellFormed_makeListAc (env : PackageEnv) (n val ac : Value)

@@ -6,6 +6,7 @@ License: 3-clause BSD (https://spdx.org/licenses/BSD-3-Clause.html)
 --------------------------------------------------------------------------------
 
 import ACL2Model.LeanTypes.Nat
+import ACL2Model.Termination
 
 --------------------------------------------------------------------------------
 
@@ -82,6 +83,32 @@ section Checks
 #guard zp (.number 3 0) == .nil
 
 end Checks
+
+--------------------------------------------------------------------------------
+
+/-!
+## Counting Down
+
+Functions such as `MAKE-LIST-AC` and `NTHCDR` call themselves with `N - 1` until `ZP`
+stops them. ACL2 justifies this with `(ACL2-COUNT N)`, and so do we: when `ZP` is `NIL`,
+`N` is a positive integer, and `N - 1` has a smaller count.
+-/
+
+/-- When `ZP` is `NIL`, `(BINARY-+ '-1 N)` has a smaller `ACL2-COUNT` than `N`. -/
+theorem acl2CountNat_decreases (n : Value) (h : zp n = .nil) :
+    Builtin.acl2CountNat (Builtin.binaryPlus (.number (-1) 0) n) < Builtin.acl2CountNat n := by
+  apply Builtin.acl2CountNat_decreases_of_pos
+  · intro hNil
+    simp [zp, hNil] at h
+  · intro hNil
+    simp [zp, hNil, Builtin.not] at h
+
+/-- The same for `(BINARY-+ N '-1)`, which is how `NTHCDR` writes it. -/
+theorem acl2CountNat_decreases_right (n : Value) (h : zp n = .nil) :
+    Builtin.acl2CountNat (Builtin.binaryPlus n (.number (-1) 0)) < Builtin.acl2CountNat n := by
+  rw [show Builtin.binaryPlus n (.number (-1) 0) = Builtin.binaryPlus (.number (-1) 0) n by
+    simp [Builtin.binaryPlus, Rat.add_comm]]
+  exact acl2CountNat_decreases n h
 
 --------------------------------------------------------------------------------
 

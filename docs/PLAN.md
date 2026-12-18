@@ -522,7 +522,8 @@ Per new function:
 | `nthcdr` | 4 | 8 | 3 | 15 | 13 |
 
 - The termination of `nthcdr` is the measure of `make-list-ac`, with a 6-line lemma
-  because `'-1` is on the other side of `+`. The other three test for a pair with a
+  because `'-1` is on the other side of `+`. (Since then, both use `ACL2-COUNT`, as
+  D38 asks, and the lemmas for `ZP` are shared, in `Zp.lean`.) The other three test for a pair with a
   pattern, and need no proof.
 - In `Theorems.lean`, each function also has 3 or 4 lines for evaluating a call, and 5
   to 8 lines for the proof that its definition is true. These are not costs of the

@@ -6,7 +6,7 @@ License: 3-clause BSD (https://spdx.org/licenses/BSD-3-Clause.html)
 --------------------------------------------------------------------------------
 
 import ACL2Model.LeanTypes.List
-import ACL2Books.ACL2Functions.MakeListAc
+import ACL2Books.ACL2Functions.Zp
 
 --------------------------------------------------------------------------------
 
@@ -22,7 +22,7 @@ The Lean meaning follows the definition that ACL2 stores:
 `(IF (ZP N) L (NTHCDR (BINARY-+ N '-1) (CDR L)))`
 
 The recursion ends for the same reason as that of `MAKE-LIST-AC`, with the same measure
-`natMeasure`. Here `'-1` is the second argument of `BINARY-+`, not the first.
+`(ACL2-COUNT N)`. Here `'-1` is the second argument of `BINARY-+`, not the first.
 -/
 
 --------------------------------------------------------------------------------
@@ -35,21 +35,13 @@ universe u
 
 --------------------------------------------------------------------------------
 
-/-- When `ZP` is `NIL`, adding -1 decreases the measure. -/
-theorem natMeasure_decreases_right (n : Value) (h : zp n = .nil) :
-    natMeasure (Builtin.binaryPlus n (.number (-1) 0)) < natMeasure n := by
-  have hComm : Builtin.binaryPlus n (.number (-1) 0) = Builtin.binaryPlus (.number (-1) 0) n := by
-    simp [Builtin.binaryPlus, Rat.add_comm]
-  rw [hComm]
-  exact natMeasure_decreases n h
-
 /-- `NTHCDR`: `l` without its first `n` elements. -/
 def nthcdr (n l : Value) : Value :=
   if h : zp n = .nil then
     nthcdr (Builtin.binaryPlus n (.number (-1) 0)) (Builtin.cdr l)
   else l
-termination_by natMeasure n
-decreasing_by exact natMeasure_decreases_right n h
+termination_by Builtin.acl2CountNat n
+decreasing_by exact acl2CountNat_decreases_right n h
 
 /-- If `l` is well-formed, so is the result of `NTHCDR`. -/
 theorem wellFormed_nthcdr (env : PackageEnv) (n l : Value) (hl : WellFormed env l) :

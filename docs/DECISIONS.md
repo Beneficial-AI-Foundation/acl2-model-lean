@@ -1361,6 +1361,9 @@ The audit trail and the reasoning are in `PILOT.md`.
     measure when ACL2's measure is `(ACL2-COUNT x)`, because it is ACL2's
     own measure and its decrease lemmas are proved once. A simpler Lean
     measure stays allowed where it is easier (PLAN.md, sub-step 14).
+  - *Since then:* the books' `MAKE-LIST-AC` had first copied the pilot's
+    `natMeasure`. It now uses `acl2CountNat`, like `NTHCDR`, with the lemmas
+    for `ZP` in `ACL2Books/ACL2Functions/Zp.lean`.
 - **Scope:** only these two patterns. Other patterns, and measures other
   than `ACL2-COUNT`, are added when a target book needs them.
 
