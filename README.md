@@ -209,6 +209,7 @@ In `docs/`:
 - [`PILOT.md`](docs/PILOT.md): a trial with a recursive function and its
   stopping test.
 - [`ACL2LEAN.md`](docs/ACL2LEAN.md): the relation to ACL2Lean, in detail.
+- [`STYLE.md`](docs/STYLE.md): how we write comments and docs.
 
 ## Credits
 
