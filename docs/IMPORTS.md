@@ -4,6 +4,24 @@ Each theorem in `ACL2Books/` rests on one axiom, `IsTheorem Φ φ`. For each one
 file says why we propose this context `Φ`. The theorems of one book share their `Φ`. How
 books are imported is in D55 of `DECISIONS.md`.
 
+**Books that load other books.** A book can load other books with `include-book`.
+`evens-and-odds` loads all of its books with `local`: ACL2 uses the theorems of the loaded
+books as rules while it checks the book, but they are not part of what the book exports,
+and including the certified book does not load them. We import none of them in Lean: they
+get no Lean file and no axiom. A non-local `include-book` would not change what we trust
+either, since we import only the theorems listed in `book.txt`.
+
+`scripts/extract_book.py` finds the loaded books, directly or not, from their
+`include-book` forms, and lets ACL2 certify copies of all of them in a temporary folder,
+the loaded books first, so that no old certificate is used. `acl2-output.txt` lists each
+book that was certified, with the SHA-256 of its source. This is evidence that ACL2 proved
+each theorem of the book. What we trust is still only `IsTheorem Φ φ`: that `φ` can be
+derived in Kestrel's proof system from the definitions in `Φ` and the built-in axioms.
+ACL2's proof log shows the rules it used, including rules from the loaded books; the log
+does not give a derivation in Kestrel's system. For each theorem, the section below
+explains how the facts it relies on follow from `Φ` and the built-in axioms, or lists
+them as part of what we trust.
+
 ## `len-of-make-list-ac`
 
 **The book:** `kestrel/lists-light/make-list-ac`, certified with ACL2 8.7. ACL2's
@@ -476,3 +494,629 @@ By induction on `X`:
   `(FINALCDR X)`.
 
 **On paper, not checked by Lean:** this argument and `CONS-CAR-CDR`.
+
+## The book `kestrel/lists-light/evens-and-odds`
+
+This introduction holds what the 13 sections after it share.
+
+**The book:** `kestrel/lists-light/evens-and-odds`, certified with ACL2 8.7 together with
+the 16 books that it loads (see "Books that load other books" at the top of this file).
+ACL2's answers, and the list of the certified books with the SHA-256 of their sources, are
+in `ACL2Books/ListsLight/EvensAndOdds/acl2-output.txt`. `EVENS`, `ODDS` and
+`INTERSECTION-EQUAL` come with ACL2. The book proves 13 theorems about them.
+
+**The context `Φ`:** the definitions of `EVENS`, `ENDP`, `ODDS` and `INTERSECTION-EQUAL`,
+shared by the 13 theorems. The script asked for exactly these. `MEMBER-EQUAL`,
+`NO-DUPLICATESP-EQUAL`, `SYMBOL-LISTP`, `LEN` and `<` are built in: Kestrel's axioms
+define them.
+
+### Two different claims
+
+- **ACL2 proved the theorems of the book.** The evidence is the certification run: ACL2
+  certified fresh copies of the book and of the books that it loads, and no older
+  certificate was used.
+- **Each theorem can be derived from this `Φ` and Kestrel's built-in axioms.** This is
+  what the axiom `IsTheorem Φ φ` says, and the ACL2 run does not show it. ACL2's proofs
+  used rules from the loaded books, and three of them are about functions that are neither
+  in `Φ` nor built in: `SUBSETP-EQUAL`, `TRUE-LIST-FIX` and `TRUE-LISTP`. The four
+  definitions and Kestrel's built-in axioms give no defining equations for these helper
+  functions. But the axiom only says that *some* derivation from `Φ` exists, not that
+  ACL2's does. So for each theorem we give an argument of our own that uses only `Φ` and
+  the built-in axioms, and avoids the rules that rely on those equations. These paper
+  arguments are what justify the narrower context `Φ`. For some theorems the argument is
+  not ACL2's route, and their sections say so.
+
+The Lean theorems still assume `IsTheorem Φ φ`. **On paper, not checked by Lean:** the
+facts below, and every argument in the 13 sections of this book.
+
+### Facts used by all the arguments
+
+Each one is a short step from the axioms that it names. The facts hold for every value, so
+the arguments cover lists that end in an atom other than `NIL`, such as `(1 2 . 3)`, and
+not only proper lists.
+
+- **F1. A pair is not `NIL`.** `(CONSP (CONS A B))` is `T` (`axiomConspCons`). `NIL` is a
+  symbol (`axiomNilSymbol`), and a symbol is not a pair (`axiomDisjointness`), so
+  `(CONSP 'NIL)` is `NIL`.
+- **F2. `CAR` and `CDR`.** Of `(CONS A B)`, they are `A` and `B` (`axiomCarCons`,
+  `axiomCdrCons`). Of an atom, they are `NIL` (`axiomCompletionOfCar`,
+  `axiomCompletionOfCdr`).
+- **F3. Opening the definitions.** `ENDP` is `ATOM` (`Φ`), and `(ATOM X)` is
+  `(NOT (CONSP X))` (`axiomAtomDef`). With the axioms about `IF` and `NOT`, this gives:
+  - for an atom `L`: `(EVENS L)` and `(INTERSECTION-EQUAL L Y)` are `NIL` (`Φ`),
+    `(MEMBER-EQUAL B L)` is `NIL`, `(NO-DUPLICATESP-EQUAL L)` is `T`, and
+    `(SYMBOL-LISTP L)` is `(EQUAL L 'NIL)`;
+  - for a pair `L` whose `CAR` is `A` and whose `CDR` is `R`:
+    - `(EVENS L)` is `(CONS A (EVENS (CDR R)))` (`Φ`);
+    - `(INTERSECTION-EQUAL L Y)` is `(CONS A (INTERSECTION-EQUAL R Y))` if
+      `(MEMBER-EQUAL A Y)` is not `NIL`, and `(INTERSECTION-EQUAL R Y)` otherwise (`Φ`);
+    - `(MEMBER-EQUAL B L)` is `L` if `B` is `A`, and `(MEMBER-EQUAL B R)` otherwise;
+    - `(NO-DUPLICATESP-EQUAL L)` is `NIL` if `(MEMBER-EQUAL A R)` is not `NIL`, and
+      `(NO-DUPLICATESP-EQUAL R)` otherwise;
+    - `(SYMBOL-LISTP L)` is not `NIL` exactly when neither `(SYMBOLP A)` nor
+      `(SYMBOL-LISTP R)` is `NIL`;
+  - `(ODDS L)` is `(EVENS (CDR L))` for every `L` (`Φ`).
+
+  The facts about `MEMBER-EQUAL`, `NO-DUPLICATESP-EQUAL` and `SYMBOL-LISTP` come from
+  `axiomMemberEqualDef`, `axiomNoDuplicatespEqualDef` and `axiomSymbolListpDef`. ACL2
+  writes the first two with `ENDP`, and Kestrel with `ATOM`. They are the same by the
+  definition of `ENDP` in `Φ`.
+- **F4. Passing to the `CDR`.** If `(MEMBER-EQUAL B L)` is `NIL`, so is
+  `(MEMBER-EQUAL B (CDR L))`. If `(NO-DUPLICATESP-EQUAL L)` is not `NIL`, neither is
+  `(NO-DUPLICATESP-EQUAL (CDR L))`. If `(SYMBOL-LISTP L)` is not `NIL`, neither is
+  `(SYMBOL-LISTP (CDR L))`. For a pair, this is F3. For an atom, `(CDR L)` is `NIL` (F2),
+  and on `NIL` the three functions give `NIL`, `T` and `T` (F3, `axiomEqualDefT`).
+- **F5. Induction along `EVENS`.** Several arguments prove a statement for an atom `L`, and
+  for a pair `L` from the statement for `(CDDR L)`, that is, `(CDR (CDR L))`. This is
+  Kestrel's induction rule, with the measure `(ACL2-COUNT L)`, which ACL2 used to admit
+  `EVENS`. The count of a pair is 1 plus the counts of its `CAR` and its `CDR`
+  (`axiomAcl2CountDef`), and counts are natural numbers (`axiomAcl2CountType`). So the
+  count of `(CDR L)` is smaller than that of the pair `L`.
+  - If `(CDR L)` is a pair too, the count of `(CDDR L)` is smaller again.
+  - If `(CDR L)` is an atom, as in `(1)` or `(1 . 2)`, then `(CDDR L)` is `NIL` (F2). The
+    count of `NIL` is 0, since it is a symbol, and not a pair, a number or a string
+    (`axiomDisjointness`). And 0 is smaller than the count of the pair `L`, which is at
+    least 1.
+
+  Kestrel's induction rule asks two things of the measure: that `O-P` accepts the count of
+  `L`, and that the count of `(CDDR L)` is `O<` that of `L`. A count is a natural number,
+  so an atom (`axiomDisjointness`). For an atom, `O-FINP` is `T` (`axiomOFinpDef`), so `O-P`
+  is `NATP`, which accepts a natural number (`axiomOPDef`, `axiomNatpDef`). And for two
+  atoms, `O<` is `<` (`axiomOLessThanDef`). So the decrease above is what the rule asks for.
+
+  Some arguments use induction on the `CDR` instead, as in `finalcdr-iff`.
+
+### Rules that every section shares
+
+These rules in the logs come with ACL2, and are built-in axioms of Kestrel's or follow at
+once from them. The tables in the sections below do not repeat them.
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definition of `NOT` | `axiomNotDef` |
+| `CAR-CONS`, `CDR-CONS` | `axiomCarCons`, `axiomCdrCons` |
+| `DEFAULT-CAR`, `DEFAULT-CDR` | `axiomCompletionOfCar`, `axiomCompletionOfCdr` |
+| `CAR-CDR-ELIM` | `axiomCarCdrElim` |
+| definitions of `MEMBER-EQUAL`, `NO-DUPLICATESP-EQUAL`, `LEN` | `axiomMemberEqualDef`, `axiomNoDuplicatespEqualDef` (see F3), `axiomLenDef` |
+| a function computed on constants, such as `(EVENS 'NIL)` | its definition, as in F3; for numbers, the axioms about numbers |
+| induction suggested by `EVENS` | Kestrel's induction rule, see F5 |
+
+### The built-in reasoning about types
+
+Every log lists some of ACL2's reasoning about types, which is in its code: the "fake" rule
+for types, the tau system, and type prescriptions, which record what kind of value a
+function returns (for example, that `EVENS` returns `NIL` or a pair). The logs do not say
+which facts these gave. The arguments do not use them. About the kinds of values, they use
+only F1 to F5, and that `CONSP`, `NOT` and `EQUAL` return `T` or `NIL` (`axiomBooleanpConsp`,
+`axiomNotDef`, `axiomEqualDefT`, `axiomEqualDefNil`). Where an argument needs more, such as
+the type of `LEN`, its section says so.
+
+## `symbol-listp-of-evens`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:**
+
+```lisp
+(IMPLIES (SYMBOL-LISTP L) (SYMBOL-LISTP (EVENS L)))
+```
+
+**Not ACL2's route:** ACL2's proof used a rule about `TRUE-LISTP`. Ours does not.
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definitions of `EVENS`, `ENDP` | `Φ` |
+| `SYMBOL-LISTP-OF-CDR`, `SYMBOL-LISTP-OF-CONS`, `SYMBOLP-OF-CAR-WHEN-SYMBOL-LISTP-CHEAP`, from the loaded book `kestrel/typed-lists-light/symbol-listp` | follow from `axiomSymbolListpDef` (F3, F4) |
+| `TRUE-LISTP-WHEN-SYMBOL-LISTP`, from the same book | about `TRUE-LISTP`, which is not in `Φ`; not needed |
+| type prescription of `SYMBOL-LISTP` | not needed |
+
+`TRUE-LISTP-WHEN-SYMBOL-LISTP` says that a list of symbols ends in `NIL`. ACL2 gives it to
+its reasoning about types, which can then conclude, for example, that an atom accepted by
+`SYMBOL-LISTP` is `NIL`. Our argument does not need this: `EVENS` of every atom is `NIL`,
+whatever the atom is.
+
+### The whole argument, in short
+
+By induction along `EVENS` (F5):
+
+- If `L` is an atom, `(EVENS L)` is `NIL`, and `(SYMBOL-LISTP 'NIL)` is `T` (F3).
+- If `L` is a pair, with `CAR` `A` and `CDR` `R`, and `(SYMBOL-LISTP L)` is not `NIL`, then
+  neither are `(SYMBOLP A)` and `(SYMBOL-LISTP R)` (F3). By F4 for `R`,
+  `(SYMBOL-LISTP (CDR R))` is not `NIL`. This includes the case where `R` is an atom. The
+  induction hypothesis then says that `(SYMBOL-LISTP (EVENS (CDR R)))` is not `NIL`.
+  `(EVENS L)` is `(CONS A (EVENS (CDR R)))`, and by F3 and F2 it is accepted too.
+
+A list that ends in an atom other than `NIL`, such as `(A B . 7)`, is not accepted by
+`SYMBOL-LISTP`, because at its end `(EQUAL 7 'NIL)` is `NIL`. The argument does not need to
+treat it apart: both cases hold for every value.
+
+**On paper, not checked by Lean:** this argument.
+
+## `symbol-listp-of-odds`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:**
+
+```lisp
+(IMPLIES (SYMBOL-LISTP L) (SYMBOL-LISTP (ODDS L)))
+```
+
+**Not ACL2's route:** ACL2's proof used the rule about `TRUE-LISTP` again. Ours does not.
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definition of `ODDS` | `Φ` |
+| `TRUE-LISTP-WHEN-SYMBOL-LISTP`, from `kestrel/typed-lists-light/symbol-listp` | not needed, as for `symbol-listp-of-evens` |
+| the tau system, type prescription of `SYMBOL-LISTP` | not needed |
+
+The log names only the definition of `ODDS` and ACL2's reasoning about types, so the rest
+of ACL2's proof was done by that reasoning.
+
+### The whole argument, in short
+
+`(ODDS L)` is `(EVENS (CDR L))` (F3). If `(SYMBOL-LISTP L)` is not `NIL`, neither is
+`(SYMBOL-LISTP (CDR L))` (F4). Then `symbol-listp-of-evens`, for `(CDR L)`, gives the
+result.
+
+**On paper, not checked by Lean:** this argument, and the one for `symbol-listp-of-evens`
+that it uses.
+
+## `cons-of-evens`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:** "`(EVENS L)` is a pair exactly when `L` is".
+
+```lisp
+(EQUAL (CONSP (EVENS L)) (CONSP L))
+```
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definitions of `EVENS`, `ENDP` | `Φ` |
+| type prescription of `EVENS`, "fake" rule for types | not needed |
+
+No rule from a loaded book.
+
+### The whole argument, in short
+
+ACL2 used induction, but none is needed:
+
+- If `L` is an atom, `(EVENS L)` is `NIL` (F3), so both sides are `NIL` (F1).
+- If `L` is a pair, `(EVENS L)` is a `CONS` (F3), so both sides are `T`
+  (`axiomConspCons`, `axiomBooleanpConsp`).
+
+**On paper, not checked by Lean:** this argument.
+
+## `cons-of-odds`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:** "`(ODDS L)` is a pair exactly when `L` has at least two pairs". ACL2
+stores `(<= 2 (LEN L))` as `(NOT (< (LEN L) 2))`.
+
+```lisp
+(EQUAL (CONSP (ODDS L)) (NOT (< (LEN L) '2)))
+```
+
+**Not ACL2's route:** ACL2 reasoned about `(LEN (CDR L))` being 0, with its built-in
+linear arithmetic. Ours splits on pairs instead, and needs less about numbers.
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definition of `ODDS` | `Φ` |
+| `CONS-OF-EVENS` | this book, derived in its section |
+| `<`, `BINARY-+` computed on constants | the axioms about numbers |
+| type prescription of `LEN` (the length is a natural number) | follows from `axiomLenDef` and `axiomIntegerStep`, by induction, as in `len-of-make-list-ac` |
+| induction suggested by `LEN` | not needed |
+| the tau system, "fake" rules for linear arithmetic and for types | not needed |
+
+No rule from a loaded book.
+
+### The whole argument, in short
+
+`(CONSP (ODDS L))` is `(CONSP (EVENS (CDR L)))` (F3), which is `(CONSP (CDR L))` by
+`cons-of-evens`. Three cases:
+
+- `L` is an atom: `(CDR L)` is `NIL` (F2), so the left side is `NIL`. `(LEN L)` is 0,
+  `(< 0 2)` is `T`, and the right side is `NIL`.
+- `L` is a pair and `(CDR L)` an atom, as in `(1)` or `(1 . 2)`: the left side is `NIL`.
+  `(LEN L)` is `1 + 0`, `(< 1 2)` is `T`, and the right side is `NIL`.
+- `L` and `(CDR L)` are pairs: the left side is `T`. `(LEN L)` is `1 + (1 + N)`, where `N`
+  is `(LEN (CDDR L))`, a natural number. By `axiomLessThanOnOthers`,
+  `(< (+ 1 (+ 1 N)) 2)` is `(< (+ (+ 1 (+ 1 N)) (- 2)) 0)`, which is `(< N 0)` by the
+  axioms of addition. That is `NIL`, so the right side is `T`.
+
+The values `(< 0 2)` and `(< 1 2)` follow from `axiom0LessThan1` and `axiomPositive`.
+Unlike `len-of-make-list-ac`, nothing here needs the fact that no integer lies strictly
+between 0 and 1.
+
+**On paper, not checked by Lean:** this argument, and the type of `LEN`.
+
+## `intersection-equal-when-intersection-equal-of-evens`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:** "if `(EVENS L1)` has an element in common with `L2`, then so has
+`L1`". `INTERSECTION-EQUAL` is not `NIL` exactly when its arguments have an element in
+common.
+
+```lisp
+(IMPLIES (INTERSECTION-EQUAL (EVENS L1) L2) (INTERSECTION-EQUAL L1 L2))
+```
+
+**Not ACL2's route:** ACL2's proof used `SUBSETP-EQUAL` and `TRUE-LIST-FIX`. Ours does not.
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definitions of `EVENS`, `ENDP` | `Φ` |
+| `INTERSECTION-EQUAL-WHEN-SUBSETP-EQUAL`, from the loaded book `kestrel/lists-light/intersection-equal`, with the definition of `SUBSETP-EQUAL` and `TRUE-LIST-FIX` computed on constants | about `SUBSETP-EQUAL` and `TRUE-LIST-FIX`, which are neither in `Φ` nor built in; not needed |
+| `INTERSECTION-EQUAL-COMMUTATIVE-IFF`, `INTERSECTION-EQUAL-OF-CONS-ARG2-IFF`, `INTERSECTION-EQUAL-WHEN-MEMBER-EQUAL-OF-CAR-CHEAP`, `INTERSECTION-EQUAL-WHEN-NOT-INTERSECTION-EQUAL-OF-CDR-ARG2-IFF`, from the same book | not needed |
+| type prescriptions of `EVENS`, `INTERSECTION-EQUAL`, `MEMBER-EQUAL`; "fake" rule for types | not needed |
+
+**Why ACL2 needed them, and we do not.** ACL2's first step swapped the arguments, with
+`INTERSECTION-EQUAL-COMMUTATIVE-IFF`: its log continues with
+`(INTERSECTION-EQUAL L2 (EVENS L1))`. After that, `(EVENS L1)` is the second argument, which
+`INTERSECTION-EQUAL` does not open, so ACL2 reasoned about it with rules about members and
+subsets. Our argument keeps `L1` first, and opens `INTERSECTION-EQUAL` along it (F3).
+
+### A lemma
+
+**Lemma I.** If `(INTERSECTION-EQUAL (CDR X) Y)` is not `NIL`, neither is
+`(INTERSECTION-EQUAL X Y)`. From the definition of `INTERSECTION-EQUAL` (F3):
+
+- If `X` is a pair, with `CAR` `A`: if `(MEMBER-EQUAL A Y)` is not `NIL`, the result is a
+  `CONS`, which is not `NIL` (F1). Otherwise the result is
+  `(INTERSECTION-EQUAL (CDR X) Y)`, which is not `NIL` by the premise.
+- If `X` is an atom, `(CDR X)` is `NIL` (F2), and `(INTERSECTION-EQUAL 'NIL Y)` is `NIL`
+  (F3). So the premise is false, and there is nothing to prove.
+
+### The whole argument, in short
+
+By induction along `EVENS` on `L1` (F5):
+
+- If `L1` is an atom, `(EVENS L1)` is `NIL`, and `(INTERSECTION-EQUAL 'NIL L2)` is `NIL`.
+  So the premise is false.
+- If `L1` is a pair, with `CAR` `A`, then `(EVENS L1)` is `(CONS A E)`, where `E` is
+  `(EVENS (CDDR L1))` (F3).
+  - If `(MEMBER-EQUAL A L2)` is not `NIL`: `A` is also the `CAR` of `L1`, so
+    `(INTERSECTION-EQUAL L1 L2)` is a `CONS` (F3), which is not `NIL` (F1).
+  - Otherwise `(INTERSECTION-EQUAL (CONS A E) L2)` is `(INTERSECTION-EQUAL E L2)` (F3, F2),
+    which is not `NIL` by the premise. The induction hypothesis then says that
+    `(INTERSECTION-EQUAL (CDDR L1) L2)` is not `NIL`. Lemma I for `(CDR L1)`, and then for
+    `L1`, gives the result.
+
+A list that ends in an atom is covered: if `(CDR L1)` is an atom, `(CDDR L1)` is `NIL`, `E`
+is `NIL`, and the premise of the second case is false.
+
+**On paper, not checked by Lean:** Lemma I and this argument.
+
+## `intersection-equal-when-intersection-equal-of-odds`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:** "if `(ODDS L1)` has an element in common with `L2`, then so has
+`L1`".
+
+```lisp
+(IMPLIES (INTERSECTION-EQUAL (ODDS L1) L2) (INTERSECTION-EQUAL L1 L2))
+```
+
+**Not ACL2's route:** as for the previous theorem, ACL2's proof used `SUBSETP-EQUAL` and
+`TRUE-LIST-FIX`. Ours does not.
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definitions of `INTERSECTION-EQUAL`, `ODDS` | `Φ` |
+| `INTERSECTION-EQUAL-WHEN-INTERSECTION-EQUAL-OF-EVENS` | this book, derived in its section |
+| `INTERSECTION-EQUAL-WHEN-SUBSETP-EQUAL` with the definition of `SUBSETP-EQUAL`, `TRUE-LIST-FIX` computed on constants, `INTERSECTION-EQUAL-COMMUTATIVE-IFF`, from `kestrel/lists-light/intersection-equal` | not needed, as for the previous theorem |
+| the tau system, type prescription of `INTERSECTION-EQUAL` | not needed |
+
+### The whole argument, in short
+
+`(ODDS L1)` is `(EVENS (CDR L1))` (F3). So by
+`intersection-equal-when-intersection-equal-of-evens`, for `(CDR L1)`,
+`(INTERSECTION-EQUAL (CDR L1) L2)` is not `NIL`. Lemma I of the previous section gives the
+result.
+
+**On paper, not checked by Lean:** this argument, and the previous section's.
+
+## `evens-of-cddr`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:** "dropping two elements of `X` drops one element of `(EVENS X)`".
+
+```lisp
+(EQUAL (EVENS (CDR (CDR X))) (CDR (EVENS X)))
+```
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definition of `EVENS` | `Φ` |
+
+No rule from a loaded book, and no reasoning about types.
+
+### The whole argument, in short
+
+No induction is needed:
+
+- If `X` is a pair, `(EVENS X)` is `(CONS (CAR X) (EVENS (CDDR X)))` (F3), whose `CDR` is
+  `(EVENS (CDDR X))` (F2).
+- If `X` is an atom, `(EVENS X)` is `NIL`, whose `CDR` is `NIL`. And `(CDDR X)` is `NIL`
+  (F2, twice), whose `EVENS` is `NIL`.
+
+**On paper, not checked by Lean:** this argument.
+
+## `not-intersection-equal-when-not-intersection-equal-of-evens-and-intersection-equal-of-odds`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:** "if neither `(EVENS X)` nor `(ODDS X)` has an element in common with
+`Y`, then neither has `X`". ACL2 stores the `AND` as an `IF`.
+
+```lisp
+(IMPLIES (IF (NOT (INTERSECTION-EQUAL (EVENS X) Y))
+             (NOT (INTERSECTION-EQUAL (ODDS X) Y))
+             'NIL)
+         (NOT (INTERSECTION-EQUAL X Y)))
+```
+
+**Not ACL2's route:** ACL2's proof used rules from the loaded book about
+`INTERSECTION-EQUAL`, among them commutativity. Ours uses none of them.
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definitions of `ENDP`, `EVENS`, `INTERSECTION-EQUAL`, `ODDS` | `Φ` |
+| congruence `IFF-IMPLIES-EQUAL-NOT` (comes with ACL2) | follows from `axiomNotDef`: `NOT` gives the same for two values that are both `NIL` or both not |
+| `MEMBER-EQUAL-OF-CONS-SAME`, from the loaded book `kestrel/lists-light/member-equal` | follows from `axiomMemberEqualDef` (F3) |
+| `INTERSECTION-EQUAL-COMMUTATIVE-IFF`, `INTERSECTION-EQUAL-OF-CONS-ARG2-IFF`, `INTERSECTION-EQUAL-WHEN-MEMBER-EQUAL-AND-MEMBER-EQUAL`, from `kestrel/lists-light/intersection-equal` | not needed |
+| induction suggested by `INTERSECTION-EQUAL` | Kestrel's induction rule, on the `CDR` of `X` |
+| the tau system, type prescriptions, "fake" rule for types | not needed |
+
+### The whole argument, in short
+
+We show the same statement the other way round: if `(INTERSECTION-EQUAL X Y)` is not
+`NIL`, then `(INTERSECTION-EQUAL (EVENS X) Y)` or `(INTERSECTION-EQUAL (ODDS X) Y)` is not
+`NIL`. By induction on the `CDR` of `X`:
+
+- If `X` is an atom, `(INTERSECTION-EQUAL X Y)` is `NIL` (F3), so the premise is false.
+- If `X` is a pair, with `CAR` `A` and `CDR` `R`, then `(EVENS X)` is `(CONS A E)`, where
+  `E` is `(EVENS (CDR R))`, and `(ODDS X)` is `(EVENS R)` (F3).
+  - If `(MEMBER-EQUAL A Y)` is not `NIL`, then `(INTERSECTION-EQUAL (EVENS X) Y)` is a
+    `CONS` (F3), which is not `NIL` (F1).
+  - Otherwise `(INTERSECTION-EQUAL X Y)` is `(INTERSECTION-EQUAL R Y)`, which is therefore
+    not `NIL`. By the induction hypothesis for `R`, either
+    `(INTERSECTION-EQUAL (EVENS R) Y)` is not `NIL`, and `(EVENS R)` is `(ODDS X)`; or
+    `(INTERSECTION-EQUAL (ODDS R) Y)` is not `NIL`, and `(ODDS R)` is `E`. In the second
+    case, `(INTERSECTION-EQUAL (CONS A E) Y)` is `(INTERSECTION-EQUAL E Y)`, since `A` is
+    not in `Y` (F3, F2). So `(INTERSECTION-EQUAL (EVENS X) Y)` is not `NIL`.
+
+**On paper, not checked by Lean:** this argument.
+
+## `not-member-equal-of-evens-when-not-member-equal`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:** "if `A` is not in `L`, it is not in `(EVENS L)`".
+
+```lisp
+(IMPLIES (NOT (MEMBER-EQUAL A L)) (NOT (MEMBER-EQUAL A (EVENS L))))
+```
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definitions of `ENDP`, `EVENS` | `Φ` |
+| `MEMBER-EQUAL-OF-CAR-SAME`, `MEMBER-EQUAL-OF-CONS-NON-CONSTANT`, `MEMBER-EQUAL-WHEN-NOT-CONSP-CHEAP`, `NOT-MEMBER-EQUAL-OF-CDR-WHEN-NOT-MEMBER-EQUAL`, from the loaded book `kestrel/lists-light/member-equal` | follow from `axiomMemberEqualDef` (F3, F4) |
+| definition of `SYNP` | not needed, as in `len-of-make-list-ac`: it is in the hypothesis of `MEMBER-EQUAL-OF-CONS-NON-CONSTANT`, and its conclusion holds without it |
+| "fake" rule for types | not needed |
+
+Here our argument follows ACL2's route.
+
+### The whole argument, in short
+
+By induction along `EVENS` (F5):
+
+- If `L` is an atom, `(EVENS L)` is `NIL`, and `(MEMBER-EQUAL A 'NIL)` is `NIL` (F3).
+- If `L` is a pair, with `CAR` `B` and `CDR` `R`, and `(MEMBER-EQUAL A L)` is `NIL`, then
+  `A` is not `B`, and `(MEMBER-EQUAL A R)` is `NIL` (F3). By F4 for `R`,
+  `(MEMBER-EQUAL A (CDR R))` is `NIL`, and the induction hypothesis gives that
+  `(MEMBER-EQUAL A (EVENS (CDR R)))` is `NIL`. `(EVENS L)` is
+  `(CONS B (EVENS (CDR R)))`, and since `A` is not `B`, its `MEMBER-EQUAL` is the same
+  (F3, F2).
+
+**On paper, not checked by Lean:** this argument.
+
+## `not-intersection-equal-of-evens-and-odds-when-no-duplicatesp-equal`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:** "if `L` has no duplicates, `(EVENS L)` and `(ODDS L)` have no element
+in common".
+
+```lisp
+(IMPLIES (NO-DUPLICATESP-EQUAL L)
+         (NOT (INTERSECTION-EQUAL (EVENS L) (ODDS L))))
+```
+
+**Not ACL2's route:** ACL2's proof used the commutativity of `INTERSECTION-EQUAL`, from a
+loaded book. Ours proves both orders at once instead.
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definitions of `ENDP`, `EVENS`, `ODDS` | `Φ` |
+| `NOT-MEMBER-EQUAL-OF-EVENS-WHEN-NOT-MEMBER-EQUAL` | this book, derived in its section |
+| `NO-DUPLICATESP-EQUAL-WHEN-NOT-CONSP-CHEAP`, from the loaded book `kestrel/lists-light/no-duplicatesp-equal` | follows from `axiomNoDuplicatespEqualDef` (F3) |
+| `INTERSECTION-EQUAL-COMMUTATIVE-IFF`, `INTERSECTION-EQUAL-WHEN-NOT-INTERSECTION-EQUAL-OF-CDR-ARG2-IFF`, from `kestrel/lists-light/intersection-equal` | not needed |
+| induction suggested by `NO-DUPLICATESP-EQUAL` | Kestrel's induction rule, on the `CDR` of `L` |
+| type prescriptions, "fake" rule for types | not needed |
+
+### A lemma
+
+**Lemma S.** If `(MEMBER-EQUAL A X)` and `(INTERSECTION-EQUAL X Z)` are `NIL`, so is
+`(INTERSECTION-EQUAL X (CONS A Z))`. By induction on the `CDR` of `X`:
+
+- If `X` is an atom, the result is `NIL` (F3).
+- If `X` is a pair, with `CAR` `B` and `CDR` `R`: `A` is not `B`, and
+  `(MEMBER-EQUAL A R)` is `NIL` (F3). Since `(INTERSECTION-EQUAL X Z)` is `NIL`, which is
+  not a `CONS` (F1), `(MEMBER-EQUAL B Z)` is `NIL` and `(INTERSECTION-EQUAL R Z)` is `NIL`
+  (F3). Then `(MEMBER-EQUAL B (CONS A Z))` is `(MEMBER-EQUAL B Z)`, which is `NIL`, so
+  `(INTERSECTION-EQUAL X (CONS A Z))` is `(INTERSECTION-EQUAL R (CONS A Z))`, which is `NIL`
+  by the induction hypothesis.
+
+### The whole argument, in short
+
+We show more: if `(NO-DUPLICATESP-EQUAL L)` is not `NIL`, then both
+`(INTERSECTION-EQUAL (EVENS L) (ODDS L))` and `(INTERSECTION-EQUAL (ODDS L) (EVENS L))` are
+`NIL`. By induction on the `CDR` of `L`:
+
+- If `L` is an atom, `(EVENS L)` is `NIL`, and so is `(ODDS L)`, which is
+  `(EVENS (CDR L))` with `(CDR L)` being `NIL` (F2, F3). Both results are `NIL` (F3).
+- If `L` is a pair, with `CAR` `A` and `CDR` `R`: `(MEMBER-EQUAL A R)` is `NIL`, and
+  `(NO-DUPLICATESP-EQUAL R)` is not `NIL` (F3). So the induction hypothesis holds for `R`.
+  Also `(EVENS L)` is `(CONS A (ODDS R))`, since `(ODDS R)` is `(EVENS (CDR R))`, and
+  `(ODDS L)` is `(EVENS R)` (F3). By `not-member-equal-of-evens-when-not-member-equal`,
+  `(MEMBER-EQUAL A (EVENS R))` is `NIL`.
+  - `(INTERSECTION-EQUAL (CONS A (ODDS R)) (EVENS R))` is
+    `(INTERSECTION-EQUAL (ODDS R) (EVENS R))`, since `A` is not in `(EVENS R)` (F3, F2).
+    That is `NIL` by the second half of the induction hypothesis.
+  - `(INTERSECTION-EQUAL (EVENS R) (CONS A (ODDS R)))` is `NIL` by Lemma S, since `A` is
+    not in `(EVENS R)`, and `(INTERSECTION-EQUAL (EVENS R) (ODDS R))` is `NIL` by the first
+    half of the induction hypothesis.
+
+**On paper, not checked by Lean:** Lemma S and this argument.
+
+## `not-member-equal-of-odds-when-not-member-equal`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:** despite its name, it is about `EVENS`, not `ODDS`. In Kestrel's book its
+statement is a copy of that of `not-member-equal-of-evens-when-not-member-equal`, and ACL2
+stores it that way. We import it exactly as ACL2 stores it.
+
+```lisp
+(IMPLIES (NOT (MEMBER-EQUAL A L)) (NOT (MEMBER-EQUAL A (EVENS L))))
+```
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| `NOT-MEMBER-EQUAL-OF-EVENS-WHEN-NOT-MEMBER-EQUAL` | this book, derived in its section |
+
+### The whole argument, in short
+
+It is the same formula as `not-member-equal-of-evens-when-not-member-equal`, so the same
+argument derives it.
+
+**On paper, not checked by Lean:** that argument.
+
+## `no-duplicatesp-equal-of-evens`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:** "if `L` has no duplicates, neither has `(EVENS L)`".
+
+```lisp
+(IMPLIES (NO-DUPLICATESP-EQUAL L) (NO-DUPLICATESP-EQUAL (EVENS L)))
+```
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definitions of `ENDP`, `EVENS` | `Φ` |
+| `CONS-OF-EVENS`, `NOT-MEMBER-EQUAL-OF-ODDS-WHEN-NOT-MEMBER-EQUAL` | this book, derived in their sections |
+| `NO-DUPLICATESP-EQUAL-OF-CDR`, `NO-DUPLICATESP-EQUAL-OF-CONS-NO-SPLIT`, `NO-DUPLICATESP-EQUAL-WHEN-NO-DUPLICATESP-EQUAL-OF-CDR`, from the loaded book `kestrel/lists-light/no-duplicatesp-equal` | follow from `axiomNoDuplicatespEqualDef` (F3, F4) |
+| `NOT-MEMBER-EQUAL-OF-CDR-WHEN-NOT-MEMBER-EQUAL`, from `kestrel/lists-light/member-equal` | follows from `axiomMemberEqualDef` (F4) |
+| type prescriptions, "fake" rule for types | not needed |
+
+Here our argument follows ACL2's route.
+
+### The whole argument, in short
+
+By induction along `EVENS` (F5):
+
+- If `L` is an atom, `(EVENS L)` is `NIL`, and `(NO-DUPLICATESP-EQUAL 'NIL)` is `T` (F3).
+- If `L` is a pair, with `CAR` `A` and `CDR` `R`, and `(NO-DUPLICATESP-EQUAL L)` is not
+  `NIL`: then `(MEMBER-EQUAL A R)` is `NIL`, and `(NO-DUPLICATESP-EQUAL R)` is not `NIL`
+  (F3). By F4 for `R`, `(MEMBER-EQUAL A (CDR R))` is `NIL`, and
+  `(NO-DUPLICATESP-EQUAL (CDR R))` is not `NIL`. So:
+  - by `not-member-equal-of-evens-when-not-member-equal`,
+    `(MEMBER-EQUAL A (EVENS (CDR R)))` is `NIL`;
+  - by the induction hypothesis, `(NO-DUPLICATESP-EQUAL (EVENS (CDR R)))` is not `NIL`.
+
+  `(EVENS L)` is `(CONS A (EVENS (CDR R)))`, and by F3 and F2 these two facts say that it
+  has no duplicates.
+
+**On paper, not checked by Lean:** this argument.
+
+## `no-duplicatesp-equal-of-odds`
+
+**The book and the context `Φ`:** see the introduction to the book.
+
+**The theorem `φ`:** "if `L` has no duplicates, neither has `(ODDS L)`".
+
+```lisp
+(IMPLIES (NO-DUPLICATESP-EQUAL L) (NO-DUPLICATESP-EQUAL (ODDS L)))
+```
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definition of `ODDS` | `Φ` |
+| the tau system, type prescription of `NO-DUPLICATESP-EQUAL` | not needed |
+
+The log names only the definition of `ODDS` and ACL2's reasoning about types, so the rest
+of ACL2's proof was done by that reasoning.
+
+### The whole argument, in short
+
+`(ODDS L)` is `(EVENS (CDR L))` (F3). If `(NO-DUPLICATESP-EQUAL L)` is not `NIL`, neither is
+`(NO-DUPLICATESP-EQUAL (CDR L))` (F4). Then `no-duplicatesp-equal-of-evens`, for
+`(CDR L)`, gives the result.
+
+**On paper, not checked by Lean:** this argument, and the one for
+`no-duplicatesp-equal-of-evens` that it uses.

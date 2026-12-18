@@ -12,6 +12,43 @@ A map from ACL2 to Lean. For each imported theorem of an ACL2 book, it gives:
 What we trust for each theorem, and why, is in [`IMPORTS.md`](IMPORTS.md). The rules for the
 names are in D55 of [`DECISIONS.md`](DECISIONS.md).
 
+## `kestrel/lists-light/evens-and-odds`
+
+Theorems imported: 13. The Lean files are in
+[`ACL2Books/ListsLight/EvensAndOdds/`](../ACL2Books/ListsLight/EvensAndOdds/).
+
+| ACL2 theorem | About ACL2 values | About Lean's own types |
+| --- | --- | --- |
+| `symbol-listp-of-evens` | `symbol_listp_of_evens_value` | none, see below |
+| `cons-of-evens` | `cons_of_evens_value` | `cons_of_evens` |
+| `symbol-listp-of-odds` | `symbol_listp_of_odds_value` | none, see below |
+| `cons-of-odds` | `cons_of_odds_value` | `cons_of_odds` |
+| `intersection-equal-when-intersection-equal-of-evens` | `intersection_equal_when_intersection_equal_of_evens_value` | `intersection_equal_when_intersection_equal_of_evens` |
+| `intersection-equal-when-intersection-equal-of-odds` | `intersection_equal_when_intersection_equal_of_odds_value` | `intersection_equal_when_intersection_equal_of_odds` |
+| `evens-of-cddr` | `evens_of_cddr_value` | `evens_of_cddr` |
+| `not-intersection-equal-when-not-intersection-equal-of-evens-and-intersection-equal-of-odds` | `not_intersection_equal_when_not_intersection_equal_of_evens_and_intersection_equal_of_odds_value` | `not_intersection_equal_when_not_intersection_equal_of_evens_and_intersection_equal_of_odds` |
+| `not-member-equal-of-evens-when-not-member-equal` | `not_member_equal_of_evens_when_not_member_equal_value` | `not_member_equal_of_evens_when_not_member_equal` |
+| `not-intersection-equal-of-evens-and-odds-when-no-duplicatesp-equal` | `not_intersection_equal_of_evens_and_odds_when_no_duplicatesp_equal_value` | `not_intersection_equal_of_evens_and_odds_when_no_duplicatesp_equal` |
+| `not-member-equal-of-odds-when-not-member-equal` | `not_member_equal_of_odds_when_not_member_equal_value` | none, see below |
+| `no-duplicatesp-equal-of-evens` | `no_duplicatesp_equal_of_evens_value` | `no_duplicatesp_equal_of_evens` |
+| `no-duplicatesp-equal-of-odds` | `no_duplicatesp_equal_of_odds_value` | `no_duplicatesp_equal_of_odds` |
+
+**About Lean's own types:**
+
+- `symbol-listp-of-evens` has no version about Lean's own types: Lean's lists have no symbols of ACL2 in them. For a list of ACL2 symbols, this is the theorem itself.
+- `cons_of_evens`: `evens l` is empty exactly when `l` is.
+- `symbol-listp-of-odds` has no version about Lean's own types: Lean's lists have no symbols of ACL2 in them. For a list of ACL2 symbols, this is the theorem itself.
+- `cons_of_odds`: `odds l` is not empty exactly when `l` has at least two elements.
+- `intersection_equal_when_intersection_equal_of_evens`: If `l₁` and `l₂` have no element in common, neither have `evens l₁` and `l₂`.
+- `intersection_equal_when_intersection_equal_of_odds`: If `l₁` and `l₂` have no element in common, neither have `odds l₁` and `l₂`.
+- `evens_of_cddr`: Dropping the first two elements of `l` drops the first element of `evens l`.
+- `not_intersection_equal_when_not_intersection_equal_of_evens_and_intersection_equal_of_odds`: If neither `evens x` nor `odds x` has an element in common with `y`, then neither has `x`.
+- `not_member_equal_of_evens_when_not_member_equal`: If `a` is not in `l`, then it is not in `evens l`.
+- `not_intersection_equal_of_evens_and_odds_when_no_duplicatesp_equal`: If `l` has no duplicates, then `evens l` and `odds l` have no element in common.
+- `not-member-equal-of-odds-when-not-member-equal` has no version about Lean's own types: it says the same as `not_member_equal_of_evens_when_not_member_equal`, whose version about Lean's types has the plain name.
+- `no_duplicatesp_equal_of_evens`: If `l` has no duplicates, neither has `evens l`.
+- `no_duplicatesp_equal_of_odds`: If `l` has no duplicates, neither has `odds l`.
+
 ## `kestrel/lists-light/finalcdr`
 
 Theorems imported: 4. The Lean files are in

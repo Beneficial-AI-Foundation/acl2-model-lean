@@ -13,6 +13,9 @@ import ACL2Books.ACL2Functions.TrueListp
 import ACL2Books.ACL2Functions.Endp
 import ACL2Books.ACL2Functions.BinaryAppend
 import ACL2Books.ACL2Functions.Nthcdr
+import ACL2Books.ACL2Functions.Evens
+import ACL2Books.ACL2Functions.Odds
+import ACL2Books.ACL2Functions.IntersectionEqual
 import ACL2Books.ListsLight.MakeListAc.Formulas
 import ACL2Books.ListsLight.MakeListAc.Theorems
 import ACL2Books.ListsLight.MakeListAc.Corollaries
@@ -20,3 +23,7 @@ import ACL2Books.ListsLight.Finalcdr.Finalcdr
 import ACL2Books.ListsLight.Finalcdr.Formulas
 import ACL2Books.ListsLight.Finalcdr.Theorems
 import ACL2Books.ListsLight.Finalcdr.Corollaries
+import ACL2Books.ListsLight.EvensAndOdds.Formulas
+import ACL2Books.ListsLight.EvensAndOdds.Lists
+import ACL2Books.ListsLight.EvensAndOdds.Theorems
+import ACL2Books.ListsLight.EvensAndOdds.Corollaries

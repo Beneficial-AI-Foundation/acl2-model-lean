@@ -9,17 +9,21 @@ Extract theorems and definitions from an ACL2 book, as Lean formulas.
 
 The folder has a file `book.txt`, which says what to extract. The script:
 
-1. checks that ACL2 does not know the theorems before it loads the book,
-   copies the book to a temporary folder, and lets ACL2 certify it there;
+1. finds the books that the book loads, directly or not, from their `include-book` forms;
+   copies them and the book into a temporary folder of books, with the same layout;
+   checks that ACL2 does not know the theorems before it loads the book;
+   and lets ACL2 certify every copy there, the books that are loaded first;
 2. asks ACL2 for the theorems and definitions, and saves the answers,
    as ACL2 prints them, in `acl2-output.txt`;
 3. writes `Formulas.lean` from `book.txt` and `acl2-output.txt`.
 
 With `--from-saved`, it only does step 3, which does not need ACL2.
 
-Step 1 copies one file, so it is enough only for a book that needs no other books.
-ACL2's folder of books is `$ACL2_SYSTEM_BOOKS` if it is set,
-and otherwise the one that comes with the Homebrew installation.
+The books are read from the folder that comes with the Homebrew installation of ACL2.
+No certificate from that folder is used: ACL2 runs with the temporary folder
+as its folder of system books, and the script checks that ACL2 reports this folder.
+If the book loads other books, step 1 also checks that certifying the book fails
+when the certificate of one of them is missing.
 
 The script never guesses: it stops when it meets something it does not know.
 It reads our table of built-in functions and Kestrel's abbreviations from their Lean files,
@@ -35,6 +39,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = ROOT / "ACL2Model/Evaluation.lean"
@@ -92,18 +97,49 @@ def questions_for(theorems, definitions):
 
 # ------------------------------------ Running ACL2 ------------------------------------
 
-def run_acl2(commands, folder):
-    """Give the commands to ACL2, one per line, and return all that it prints."""
-    environment = dict(os.environ, ACL2_CUSTOMIZATION="NONE")
-    result = subprocess.run(["acl2"], input="\n".join(commands) + "\n", cwd=folder,
-                            env=environment, capture_output=True, text=True)
-    return result.stdout + result.stderr
+def installation():
+    """
+    ACL2's executable and its folder of books.
+    The command `acl2` is a wrapper that always sets the folder of system books
+    to the installed one, so we call the executable that it calls.
+    """
+    if shutil.which("acl2") is None:
+        stop("acl2 is not installed")
+    folder = Path(shutil.which("acl2")).resolve().parent.parent / "libexec"
+    executable, books = folder / "saved_acl2", folder / "books"
+    if not executable.is_file() or not books.is_dir():
+        stop(f"cannot find saved_acl2 and the books in {folder}")
+    return executable, books
 
 
-def books_folder():
-    if "ACL2_SYSTEM_BOOKS" in os.environ:
-        return Path(os.environ["ACL2_SYSTEM_BOOKS"])
-    return Path(shutil.which("acl2")).resolve().parent.parent / "libexec/books"
+def system_question(books):
+    """
+    A command after which ACL2 prints `SYSTEM-BOOKS-OK` if its folder of system books
+    is `books`, and `SYSTEM-BOOKS-WRONG` otherwise. ACL2 compares the folders itself,
+    because it wraps a long path over several lines when it prints it.
+    """
+    # ACL2 gives the folder with symlinks resolved, and with a final slash.
+    expected = str(Path(books).resolve()) + "/"
+    if '"' in expected or "\\" in expected:
+        stop(f"cannot give the folder {expected} to ACL2")
+    return ('(cw (if (equal (project-dir-lookup :system (project-dir-alist (w state)) nil) '
+            f'"{expected}") "SYSTEM-BOOKS-OK~%" "SYSTEM-BOOKS-WRONG~%"))')
+
+
+def run_acl2(commands, folder, books):
+    """
+    Give the commands to ACL2, one per line, with `books` as its folder of system books,
+    and return all that it prints. Stop if ACL2 reports another folder of system books.
+    """
+    executable = installation()[0]
+    environment = dict(os.environ, ACL2_CUSTOMIZATION="NONE", ACL2_SYSTEM_BOOKS=str(books))
+    result = subprocess.run([executable],
+                            input="\n".join([system_question(books)] + commands) + "\n",
+                            cwd=folder, env=environment, capture_output=True, text=True)
+    output = result.stdout + result.stderr
+    if not re.search("^ACL2 !>SYSTEM-BOOKS-OK$", output, re.MULTILINE):
+        stop(f"ACL2 does not use {books} as its folder of system books:\n{output}")
+    return output
 
 
 def answers_in(output, count):
@@ -115,42 +151,173 @@ def answers_in(output, count):
     return answers
 
 
-def check_new(book, theorems, folder):
+def check_new(book, theorems, books):
     """
     Stop if ACL2 knows one of the theorems without the book: then it is not from the book.
     The definitions are not checked, since they may come from ACL2 itself.
     """
     questions = questions_for(theorems, [])[1:]
-    output = run_acl2(['(defpkg "EMPTYPK" nil)', '(in-package "EMPTYPK")'] + questions, folder)
+    output = run_acl2(['(defpkg "EMPTYPK" nil)', '(in-package "EMPTYPK")'] + questions,
+                      books, books)
     for name, answer in zip(theorems, answers_in(output, len(questions))):
         # ACL2 answers NIL for a name that it does not know.
         if answer.strip() != "COMMON-LISP::NIL":
             stop(f"{name} is not from the book {book}: ACL2 already knows it without the book")
 
 
+def without_comments(text):
+    """
+    The text with its comments replaced by spaces, and where its strings are.
+    It knows ACL2's comments `; …` and `#| … |#`, strings, and characters such as `#\\;`.
+    """
+    code, strings, i = list(text), [], 0
+    while i < len(text):
+        if text.startswith("#\\", i):
+            i += 3
+        elif text[i] == '"':
+            end = i + 1
+            while end < len(text) and text[end] != '"':
+                end += 2 if text[end] == "\\" else 1
+            strings.append((i, end))
+            i = end + 1
+        elif text[i] == ";" or text.startswith("#|", i):
+            if text[i] == ";":
+                end = text.find("\n", i) if "\n" in text[i:] else len(text)
+            else:
+                end, depth = i + 2, 1
+                while depth and end < len(text):
+                    depth += text.startswith("#|", end) - text.startswith("|#", end)
+                    end += 2 if text[end:end + 2] in ("#|", "|#") else 1
+            code[i:end] = " " * (end - i)
+            i = end
+        else:
+            i += 1
+    return "".join(code), strings
+
+
+INCLUDE_BOOK = re.compile(r'\(\s*include-book\s+"([^"\\]+)"\s*(?::dir\s+(:system)\s*)?\)', re.I)
+
+
+def loaded_books(path, books):
+    """The books that the book `path` loads with `include-book`, as paths in `books`."""
+    code, strings = without_comments((books / f"{path}.lisp").read_text())
+    found = []
+    for start in (match.start() for match in re.finditer(r"\(\s*include-book\b", code, re.I)):
+        if any(begin < start < end for begin, end in strings):
+            continue
+        form = INCLUDE_BOOK.match(code, start)
+        if form is None:
+            line = code[start:].split("\n")[0]
+            stop(f"{path}: cannot read this include-book form (only a name, and "
+                 f"optionally :dir :system, are known): {line}")
+        name, system = form.groups()
+        if name.startswith("/") or name.endswith(".lisp"):
+            stop(f"{path}: cannot resolve the included book {name}")
+        loaded = os.path.normpath(name if system else str(Path(path).parent / name))
+        if loaded.startswith(".."):
+            stop(f"{path}: the included book {name} is outside the folder of books")
+        found.append(loaded)
+    return found
+
+
+def dependencies(book, books):
+    """The books that `book` loads, directly or not, each after the books that it loads."""
+    order, visiting = [], []
+
+    def visit(path):
+        if path in visiting:
+            stop(f"the books load each other in a cycle: {' -> '.join(visiting + [path])}")
+        if path in order:
+            return
+        source = books / f"{path}.lisp"
+        # Symlinks are followed, so that no file outside the folder is read or copied.
+        if books.resolve() not in source.resolve().parents:
+            stop(f"the book {path} is not inside the folder of books {books}")
+        if not source.is_file():
+            stop(f"there is no book {source}")
+        # The build system reads such files before certifying; certify-book does not.
+        for extra in (source.with_suffix(".acl2"), source.parent / "cert.acl2"):
+            if extra.exists():
+                stop(f"{extra} exists, and this script does not know how to use it")
+        visiting.append(path)
+        for loaded in loaded_books(path, books):
+            visit(loaded)
+        visiting.pop()
+        order.append(path)
+
+    visit(book)
+    return order
+
+
+def certify(path, staged):
+    """Let ACL2 certify the copy of the book `path` in the folder `staged`; return the log."""
+    copy = staged / f"{path}.lisp"
+    # ACL2 exits normally even when a proof fails; it writes the certificate only on success.
+    log = run_acl2([f'(certify-book "{copy.stem}")'], copy.parent, staged)
+    return log, copy.with_suffix(".cert").is_file()
+
+
+def check_missing_certificate(book, loaded, staged):
+    """
+    The negative test: without the certificate of `loaded`, a book that the book loads,
+    ACL2 must refuse to certify the book. Then put the certificate back.
+    """
+    certificate = staged / f"{loaded}.cert"
+    aside = certificate.with_name(certificate.name + ".aside")
+    certificate.rename(aside)
+    log, certified = certify(book, staged)
+    if certified:
+        stop(f"ACL2 certified {book} without the certificate of {loaded}:\n{log}")
+    # ACL2 may wrap the path over several lines, so compare without white space.
+    if re.sub(r"\s", "", str(staged / loaded)) not in re.sub(r"\s", "", log):
+        stop(f"ACL2 did not certify {book}, but its log does not name {loaded}:\n{log}")
+    aside.rename(certificate)
+    print(f"Negative test passed: without the certificate of {loaded}, ACL2 refused the book")
+
+
+def checksum_of(file):
+    return hashlib.sha256(file.read_bytes()).hexdigest()
+
+
 def ask_acl2(book, theorems, questions):
-    """Certify a copy of the book, ask the questions, and return the text to save."""
-    if shutil.which("acl2") is None:
-        stop("acl2 is not installed")
-    source = books_folder() / f"{book}.lisp"
-    if not source.is_file():
-        stop(f"there is no book {source}")
-    name = source.stem
+    """
+    Certify copies of the book and of the books that it loads,
+    ask the questions, and return the text to save.
+    """
+    books = installation()[1]
+    paths = dependencies(book, books)
+    started = time.monotonic()
     with tempfile.TemporaryDirectory() as temporary:
-        copy = Path(temporary) / source.name
-        shutil.copyfile(source, copy)
-        check_new(book, theorems, temporary)
-        checksum = hashlib.sha256(copy.read_bytes()).hexdigest()
-        # ACL2 exits normally even when a proof fails; it writes the certificate only on success.
-        log = run_acl2([f'(certify-book "{name}")'], temporary)
-        if not copy.with_suffix(".cert").is_file():
-            stop(f"ACL2 did not certify the book:\n{log}")
-        output = run_acl2([f'(include-book "{name}")', '(defpkg "EMPTYPK" nil)',
-                           '(in-package "EMPTYPK")'] + questions, temporary)
+        staged = Path(temporary).resolve() / "books"
+        for path in paths:
+            (staged / path).parent.mkdir(parents=True, exist_ok=True)
+            shutil.copyfile(books / f"{path}.lisp", staged / f"{path}.lisp")
+        check_new(book, theorems, staged)
+        for path in paths:
+            if path == book and len(paths) > 1:
+                check_missing_certificate(book, loaded_books(book, books)[0], staged)
+            log, certified = certify(path, staged)
+            if not certified:
+                stop(f"ACL2 did not certify {path}:\n{log}")
+        made = sorted(str(cert.relative_to(staged).with_suffix(""))
+                      for cert in staged.rglob("*.cert"))
+        if made != sorted(paths):
+            stop(f"the certificates in the temporary folder are not those of the books: {made}")
+        copy = staged / f"{book}.lisp"
+        output = run_acl2([f'(include-book "{copy.stem}")', '(defpkg "EMPTYPK" nil)',
+                           '(in-package "EMPTYPK")'] + questions, copy.parent, staged)
+        checksums = {path: checksum_of(staged / f"{path}.lisp") for path in paths}
+    print(f"Certified {len(paths)} book(s) in {time.monotonic() - started:.0f} seconds")
     answers = answers_in(output, len(questions))
     saved = (f"; ACL2's answers about the book {book}.\n"
              "; Saved by scripts/extract_book.py; the answers are as ACL2 printed them.\n"
-             f"; SHA-256 of {source.name}: {checksum}\n\n")
+             f"; SHA-256 of {Path(book).name}.lisp: {checksums[book]}\n")
+    if len(paths) > 1:
+        saved += (f"; The book loads {len(paths) - 1} other books. ACL2 certified copies of them "
+                  "and of the book,\n; in this order, with no other certificate; "
+                  "the SHA-256 of each source file:\n")
+        saved += "".join(f";   {path}.lisp: {checksums[path]}\n" for path in paths)
+    saved += "\n"
     for question, answer in zip(questions, answers):
         saved += f"{PROMPT}{question}\n{answer}"
     return saved

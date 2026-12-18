@@ -475,6 +475,25 @@ Doing this by hand is for this one theorem. The other imports keep their axioms.
   - Every element is translated to `NIL`. Different lists of the same length then have
     the same translation. This does not matter: the only direction of
     `l = l ++ m ↔ m = []` that would need different translations is the case `m = []`.
+- ✅ **`evens-and-odds`, from the same collection:** its 13 theorems, in
+  `ACL2Books/ListsLight/EvensAndOdds/`. It is the first book that loads other books.
+  What it cost is below.
+  - The script now finds the books that a book loads, and has ACL2 certify fresh copies
+    of all 17 in a temporary folder, the loaded books first (`IMPORTS.md`, "Books that
+    load other books").
+  - The script asked for four definitions: `evens`, `endp`, `odds` and
+    `intersection-equal`. The new ones come with ACL2, so they are in
+    `ACL2Books/ACL2Functions/` (D55).
+  - ACL2's proofs of four theorems used rules about `subsetp-equal`, `true-list-fix` and
+    `true-listp`, which are not in `Φ`. `IMPORTS.md` gives our own argument from `Φ` for
+    them, so `Φ` stays at four definitions.
+  - `not-member-equal-of-odds-when-not-member-equal` is about `evens`: in Kestrel's
+    book, its statement is a copy of the one before. It is imported as ACL2 stores it.
+  - Ten theorems have a version about Lean's lists, with Lean's own `evens` and `odds`,
+    defined in the book's folder. Among them, `l.Nodup → (evens l).Disjoint (odds l)`.
+  - Each element is translated to the position of its first occurrence in a list that
+    contains all the elements in question. So different elements have different
+    translations, which `Nodup` and membership need.
 - ☐ **Dictionary agreement,** before combining results of different books
   (from the pilot's findings, `PILOT.md`, section 8). For a fixed package
   environment, prove that evaluation and truth are unchanged when two
@@ -556,6 +575,64 @@ The cost of the filter, in the same categories as for `make-list-ac`:
   are true for every value, but the axioms are about well-formed values only. No variable
   here could lose its hypothesis as `n` did in `make-list-ac`, because a list can contain
   any value.
+
+**What `evens-and-odds` cost,** counted as for `finalcdr`.
+
+Per new function:
+
+| Function | Meaning | Termination | Preservation | Checks |
+| --- | --- | --- | --- | --- |
+| `evens` | 4 | 9 | 3 | 12 |
+| `odds` | 2 | 0 | 3 | 8 |
+| `intersection-equal` | 6 | 0 | 3 | 17 |
+
+- The termination of `evens` uses `ACL2-COUNT`, as D38 asks: 5 lines, and a 4-line lemma
+  that the `CDR` of any value has no larger count. That lemma covers the second `CDR`,
+  which may be of an atom. `intersection-equal` tests for a pair with a pattern, and
+  needs no proof.
+- In `Theorems.lean`, each function also has 3 or 4 lines for evaluating a call, and 5
+  to 8 lines for the proof that its definition is true. These are not costs of the
+  filter.
+- `Lists.lean`, 125 lines, has Lean's `evens` and `odds`, the translation by position,
+  and the lemmas that ACL2's functions match Lean's on translated lists.
+
+Per theorem, in `Theorems.lean`, with the 4 to 7 lines of its `trueInModel_…` theorem:
+15 lines for most theorems; 18 for `cons-of-odds`; 19 for each of the two
+`intersection-equal-when-…`; 20 for each of `not-member-equal-of-…` and
+`not-intersection-equal-of-evens-and-odds-…`; 28 for
+`not-intersection-equal-when-…`, whose `IF` and long names take more lines.
+
+The cost of the filter, in the same categories as before:
+
+| | What | Lines |
+| --- | --- | --- |
+| a | preservation: `evens` 3, `odds` 3, `intersection-equal` 3 | 9 |
+| b | the dictionary preserves well-formedness: 3 for the book, 1 for each of the 4 functions | 7 |
+| c | the assignment of the variables is well-formed | 7 |
+| c | in each of the 13 theorems: the hypothesis, passing it on, and passing on `world_preserves`, 3 lines | 39 |
+| c | the versions about Lean's types: the translated elements are well-formed, 7 in `Lists.lean` and 11 in `Corollaries.lean` | 18 |
+| | **total** | **80** |
+
+- The book and its new functions have 656 lines written by hand, so the filter is about
+  12% of them. Without the 60 lines of checks it is 80 of 596, about 13%.
+  `Formulas.lean`, written by the script, has 113 more.
+- As for `finalcdr`: about 4 lines per new function, 3 per theorem and 7 per book. The
+  versions about Lean's types cost more here, because each one builds its own
+  translation.
+- The assignment is now a list of variables and values, because the variables differ
+  from theorem to theorem. Its proof of well-formedness is 3 lines longer.
+- What is not counted in lines: every variable needs the hypothesis that it is
+  well-formed. The element `a` in the two `not-member-equal-…` theorems keeps it too.
+
+What the loaded books cost:
+
+| What | Cost |
+| --- | --- |
+| `scripts/extract_book.py`, lines that are not empty and not comments | 345 → 490 |
+| run time of the script with ACL2, 17 books | about 3 to 4 s |
+| run time for a book that loads no other book | about 0.4 s |
+| books certified for this book | 17 |
+| Lean lines | 0: the loaded books are `local`, and nothing of them is imported |
 
 ### Step 5: automation
 

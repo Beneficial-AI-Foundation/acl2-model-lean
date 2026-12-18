@@ -1,0 +1,24 @@
+# What to extract from this book. Read by scripts/extract_book.py.
+# "book" is the path of the book in ACL2's folder of books, without ".lisp".
+# A "definition" may come from the book or from ACL2 itself.
+# The book loads 16 other books; the script certifies them too (IMPORTS.md).
+
+book kestrel/lists-light/evens-and-odds
+
+theorem ACL2::SYMBOL-LISTP-OF-EVENS
+theorem ACL2::CONS-OF-EVENS
+theorem ACL2::SYMBOL-LISTP-OF-ODDS
+theorem ACL2::CONS-OF-ODDS
+theorem ACL2::INTERSECTION-EQUAL-WHEN-INTERSECTION-EQUAL-OF-EVENS
+theorem ACL2::INTERSECTION-EQUAL-WHEN-INTERSECTION-EQUAL-OF-ODDS
+theorem ACL2::EVENS-OF-CDDR
+theorem ACL2::NOT-INTERSECTION-EQUAL-WHEN-NOT-INTERSECTION-EQUAL-OF-EVENS-AND-INTERSECTION-EQUAL-OF-ODDS
+theorem ACL2::NOT-MEMBER-EQUAL-OF-EVENS-WHEN-NOT-MEMBER-EQUAL
+theorem ACL2::NOT-INTERSECTION-EQUAL-OF-EVENS-AND-ODDS-WHEN-NO-DUPLICATESP-EQUAL
+theorem ACL2::NOT-MEMBER-EQUAL-OF-ODDS-WHEN-NOT-MEMBER-EQUAL
+theorem ACL2::NO-DUPLICATESP-EQUAL-OF-EVENS
+theorem ACL2::NO-DUPLICATESP-EQUAL-OF-ODDS
+definition ACL2::EVENS
+definition COMMON-LISP::ENDP
+definition ACL2::ODDS
+definition ACL2::INTERSECTION-EQUAL
