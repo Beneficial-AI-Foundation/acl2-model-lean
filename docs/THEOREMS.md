@@ -25,6 +25,6 @@ Theorems imported: 3. The Lean files are in
 
 **About Lean's own types:**
 
-- `len_of_make_list_ac`: Putting `n` copies of `v` in front of the list `l` gives a list whose length is `n` plus the length of `l`.
+- `len_of_make_list_ac`: Putting `n` copies of `v` in front of `l` adds `n` to the length.
 - `true-listp-of-make-list-ac-type` has no version about Lean's own types: every list in Lean ends properly, so it would say nothing.
-- `character_listp_of_make_list_ac`: All elements of `n` copies of `v` followed by the list `l` have the property `p` exactly when all elements of `l` have it, and `v` has it or there are no copies.
+- `character_listp_of_make_list_ac`: All elements of `n` copies of `v` followed by `l` have the property `p` exactly when all elements of `l` have it, and `v` has it or `n = 0`.
