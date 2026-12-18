@@ -12,6 +12,25 @@ A map from ACL2 to Lean. For each imported theorem of an ACL2 book, it gives:
 What we trust for each theorem, and why, is in [`IMPORTS.md`](IMPORTS.md). The rules for the
 names are in D55 of [`DECISIONS.md`](DECISIONS.md).
 
+## `kestrel/lists-light/finalcdr`
+
+Theorems imported: 4. The Lean files are in
+[`ACL2Books/ListsLight/Finalcdr/`](../ACL2Books/ListsLight/Finalcdr/).
+
+| ACL2 theorem | About ACL2 values | About Lean's own types |
+| --- | --- | --- |
+| `finalcdr-iff` | `finalcdr_iff_value` | none, see below |
+| `len-of-finalcdr-2` | `len_of_finalcdr_2_value` | none, see below |
+| `nthcdr-of-len-same` | `nthcdr_of_len_same_value` | `nthcdr_of_len_same` |
+| `equal-of-append-same-arg1` | `equal_of_append_same_arg1_value` | `equal_of_append_same_arg1` |
+
+**About Lean's own types:**
+
+- `finalcdr-iff` has no version about Lean's own types: every list in Lean ends properly, so both sides would always be false.
+- `len-of-finalcdr-2` has no version about Lean's own types: what is left at the end of a Lean list is always `NIL`, so it would say that `NIL` has length 0.
+- `nthcdr_of_len_same`: Dropping as many elements as a list has leaves the empty list.
+- `equal_of_append_same_arg1`: Appending `m` to `l` leaves `l` unchanged exactly when `m` is empty.
+
 ## `kestrel/lists-light/make-list-ac`
 
 Theorems imported: 3. The Lean files are in

@@ -10,6 +10,13 @@ import ACL2Books.ACL2Functions.Nfix
 import ACL2Books.ACL2Functions.MakeListAc
 import ACL2Books.ACL2Functions.Eq
 import ACL2Books.ACL2Functions.TrueListp
+import ACL2Books.ACL2Functions.Endp
+import ACL2Books.ACL2Functions.BinaryAppend
+import ACL2Books.ACL2Functions.Nthcdr
 import ACL2Books.ListsLight.MakeListAc.Formulas
 import ACL2Books.ListsLight.MakeListAc.Theorems
 import ACL2Books.ListsLight.MakeListAc.Corollaries
+import ACL2Books.ListsLight.Finalcdr.Finalcdr
+import ACL2Books.ListsLight.Finalcdr.Formulas
+import ACL2Books.ListsLight.Finalcdr.Theorems
+import ACL2Books.ListsLight.Finalcdr.Corollaries

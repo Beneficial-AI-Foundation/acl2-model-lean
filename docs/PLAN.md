@@ -461,9 +461,20 @@ Doing this by hand is for this one theorem. The other imports keep their axioms.
     `by simp [f]`, or `by fun_induction f … <;> simp_all` for a recursive function.
     Don't give `simp_all` the recursive function itself: it unfolds it forever.
   - Lines of the book and its functions: 818 → 795. The model gained 29 lines, once.
-- ☐ **`finalcdr`, from the same collection.** It needs `finalcdr`, `append`,
-  `nthcdr` and `true-listp`. The first three return parts of their inputs, so
-  this is the real test of what the filter costs. After it, look again at D54.
+- ✅ **`finalcdr`, from the same collection:** its four theorems, in
+  `ACL2Books/ListsLight/Finalcdr/`. What they cost is below. After it, look again at D54.
+  - The script asked for seven definitions: `finalcdr`, `zp`, `eq`, `true-listp`,
+    `endp`, `binary-append` and `nthcdr`. `endp` was new to the plan: `binary-append`
+    calls it.
+  - `finalcdr` is defined by the book, so its Lean meaning is in the book's folder (D55).
+    The other new ones, `endp`, `binary-append` and `nthcdr`, are in
+    `ACL2Books/ACL2Functions/`.
+  - Two theorems have a version about Lean's lists: `nthcdr_of_len_same`, with
+    `List.drop`, and `equal_of_append_same_arg1`. The other two are about the end of a
+    list, and every Lean list ends in `NIL`.
+  - Every element is translated to `NIL`. Different lists of the same length then have
+    the same translation. This does not matter: the only direction of
+    `l = l ++ m ↔ m = []` that would need different translations is the case `m = []`.
 - ☐ **Dictionary agreement,** before combining results of different books
   (from the pilot's findings, `PILOT.md`, section 8). For a fixed package
   environment, prove that evaluation and truth are unchanged when two
@@ -495,6 +506,55 @@ categories as in Step 4, Part 2. These are the lines that were added:
   pattern, and Lean sees that the list gets shorter.
 - The version about Lean's types has 4 more lines for the filter: the translated
   elements are well-formed.
+
+**What `finalcdr` cost,** in lines of Lean that are not empty and not comments. This is
+the measurement that D54 asks for. The new functions return parts of their inputs, so,
+unlike `zp` or `eq`, they keep junk that is already there. Their preservation lemmas
+therefore need a hypothesis.
+
+Per new function:
+
+| Function | Meaning | Termination | Preservation | Lemmas on Lean's lists | Checks |
+| --- | --- | --- | --- | --- | --- |
+| `finalcdr` | 4 | 0 | 3 | 5 | 5 |
+| `endp` | 2 | 0 | 2 | 0 | 4 |
+| `binary-append` | 4 | 0 | 3 | 5 | 9 |
+| `nthcdr` | 4 | 8 | 3 | 15 | 13 |
+
+- The termination of `nthcdr` is the measure of `make-list-ac`, with a 6-line lemma
+  because `'-1` is on the other side of `+`. The other three test for a pair with a
+  pattern, and need no proof.
+- In `Theorems.lean`, each function also has 3 or 4 lines for evaluating a call, and 5
+  to 8 lines for the proof that its definition is true. These are not costs of the
+  filter.
+
+Per theorem, in `Theorems.lean`: `finalcdr-iff` 15 lines, `len-of-finalcdr-2` 14,
+`nthcdr-of-len-same` 14, `equal-of-append-same-arg1` 17. That includes the 4 lines of
+each `trueInModel_…` theorem.
+
+The cost of the filter, in the same categories as for `make-list-ac`:
+
+| | What | Lines |
+| --- | --- | --- |
+| a | preservation: `finalcdr` 3, `endp` 2, `binary-append` 3, `nthcdr` 3 | 11 |
+| b | the dictionary preserves well-formedness: 3 for the book, 1 for each of the 7 functions | 10 |
+| c | the assignment of the variables is well-formed | 4 |
+| c | in each theorem: the hypothesis, passing it on, and passing on `world_preserves`, 3 lines | 12 |
+| c | the versions about Lean's types: the translated lists are well-formed | 4 |
+| | **total** | **41** |
+
+- The book and its new functions have 335 lines written by hand, so the filter is about
+  12% of them. Without the 39 lines of checks it is 41 of 296, about 14%.
+  `Formulas.lean`, written by the script, has 73 more.
+- Per new function, the filter costs about 4 lines: 3 for preservation and 1 in the
+  dictionary. Per theorem it costs 3 lines, and per book 7.
+- The three functions that return parts of their inputs cost no more than the others,
+  because of the shorter proofs: each preservation proof is one line.
+- What is not counted in lines: every variable needs the hypothesis that it is
+  well-formed, also where the theorem holds without it. The four theorems of this book
+  are true for every value, but the axioms are about well-formed values only. No variable
+  here could lose its hypothesis as `n` did in `make-list-ac`, because a list can contain
+  any value.
 
 ### Step 5: automation
 

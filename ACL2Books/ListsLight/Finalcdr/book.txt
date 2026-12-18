@@ -1,0 +1,18 @@
+# What to extract from this book. Read by scripts/extract_book.py.
+# "book" is the path of the book in ACL2's folder of books, without ".lisp".
+# A "definition" may come from the book, as FINALCDR, or from ACL2 itself.
+
+book kestrel/lists-light/finalcdr
+
+theorem ACL2::FINALCDR-IFF
+theorem ACL2::LEN-OF-FINALCDR-2
+theorem ACL2::NTHCDR-OF-LEN-SAME
+theorem ACL2::EQUAL-OF-APPEND-SAME-ARG1
+
+definition ACL2::FINALCDR
+definition ACL2::ZP
+definition COMMON-LISP::EQ
+definition ACL2::TRUE-LISTP
+definition COMMON-LISP::ENDP
+definition ACL2::BINARY-APPEND
+definition COMMON-LISP::NTHCDR

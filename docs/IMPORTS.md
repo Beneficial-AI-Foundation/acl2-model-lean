@@ -286,3 +286,193 @@ character, and `NIL` if it is not. Then, by induction on `N`, as in the first se
 same two facts from the first section as for `true-listp-of-make-list-ac-type`. Here too,
 the theorem needs that no integer lies strictly between 0 and 1 only through the
 induction.
+
+## `finalcdr-iff`
+
+**The book:** `kestrel/lists-light/finalcdr`, certified with ACL2 8.7. ACL2's answers are
+in `ACL2Books/ListsLight/Finalcdr/acl2-output.txt`. The book defines `FINALCDR`, which
+returns the atom at the end of a list, and proves four theorems about it.
+
+**The theorem `φ`:**
+
+```lisp
+(IFF (FINALCDR X) (NOT (TRUE-LISTP X)))
+```
+
+**The context `Φ`:** the definitions of `FINALCDR`, `ZP`, `EQ`, `TRUE-LISTP`, `ENDP`,
+`BINARY-APPEND` and `NTHCDR`. It is shared by the four theorems of the book. The script
+asked for exactly these: each one is called by a theorem or by another definition in `Φ`.
+
+What is assumed, and what ACL2's certification says about it, is as in the first section
+of this file.
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definitions of `FINALCDR`, `TRUE-LISTP` | `Φ` |
+| definition of `NOT` | `axiomNotDef` |
+| definition of `IFF` | `axiomIffDef`, written differently, see below |
+| `NOT` and `TRUE-LISTP` computed on constants | `axiomNotDef`, and the definitions of `TRUE-LISTP` and `EQ` in `Φ` with the axioms about `EQUAL` |
+| type prescriptions of `FINALCDR` (the result is not a pair) and `TRUE-LISTP` (`T` or `NIL`) | not axioms; follow from the definitions in `Φ`, see below |
+| induction suggested by `TRUE-LISTP` and `FINALCDR` | Kestrel's induction rule, on the `CDR` of `X`, see below |
+
+### `IFF` is written differently
+
+ACL2 stores `(IFF P Q)` as `(IF P (IF Q 'T 'NIL) (IF Q 'NIL 'T))`. Kestrel's axiom says
+`(AND (IMPLIES P Q) (IMPLIES Q P))`. Both are `T` when `P` and `Q` are both `NIL` or both not
+`NIL`, and `NIL` otherwise (`axiomImpliesDef`, `axiomIfDefNil`, `axiomIfDefNotNil`).
+
+### Induction on a list
+
+Every induction in this book is on the `CDR` of `X`: in the arguments for `finalcdr-iff`,
+`nthcdr-of-len-same` and `equal-of-append-same-arg1`, and in the type prescription of
+`FINALCDR`, which is all that `len-of-finalcdr-2` needs. The measure is
+`(ACL2-COUNT X)`. For a pair it is 1 plus the counts of its `CAR` and its `CDR`
+(`axiomAcl2CountDef`), and counts are not negative (`axiomAcl2CountType`), so the count of
+the `CDR` is smaller. Unlike `MAKE-LIST-AC`, this needs no fact about integers between 0
+and 1.
+
+The same induction shows the two type prescriptions: `FINALCDR` stops at an atom, and
+`TRUE-LISTP` ends with `EQ`, which is `EQUAL`, which returns `T` or `NIL`.
+
+### The whole argument, in short
+
+By induction on `X`:
+
+- If `X` is not a pair, `(FINALCDR X)` is `X`, and `(TRUE-LISTP X)` is `(EQ X 'NIL)`. So
+  `(FINALCDR X)` is not `NIL` exactly when `(TRUE-LISTP X)` is `NIL`.
+- If `X` is a pair, both functions give the same as for `(CDR X)`, and the induction
+  hypothesis gives the result.
+
+Here the definition of `EQ` is used. **On paper, not checked by Lean:** this argument and
+the two subsections before it.
+
+## `len-of-finalcdr-2`
+
+**The book and the context `Φ`:** as for `finalcdr-iff`.
+
+**The theorem `φ`:**
+
+```lisp
+(EQUAL (LEN (FINALCDR X)) '0)
+```
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definition of `LEN` | `axiomLenDef` |
+| type prescription of `FINALCDR` | see `finalcdr-iff` |
+| `EQUAL` computed on constants | `axiomEqualDefT` |
+
+### The whole argument, in short
+
+`(FINALCDR X)` is not a pair, so its length is 0 by the definition of `LEN`. ACL2 needs no
+induction here, because the type prescription of `FINALCDR` already says this. That
+prescription needs one, as in `finalcdr-iff`.
+
+**On paper, not checked by Lean:** this argument and the type prescription.
+
+## `nthcdr-of-len-same`
+
+**The book and the context `Φ`:** as for `finalcdr-iff`.
+
+**The theorem `φ`:**
+
+```lisp
+(EQUAL (NTHCDR (LEN X) X) (FINALCDR X))
+```
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definitions of `FINALCDR`, `NTHCDR` | `Φ` |
+| `ZP-COMPOUND-RECOGNIZER`, and `ZP` computed on constants | the definition of `ZP` in `Φ`, see `len-of-make-list-ac` |
+| definitions of `FIX`, `LEN` | `axiomFixDef`, `axiomLenDef` |
+| `COMMUTATIVITY-OF-+`, `UNICITY-OF-0` | `axiomCommutativityOfPlus`, `axiomUnicityOf0` |
+| `FOLD-CONSTS-IN-+` and the definition of `SYNP` | associativity, see `len-of-make-list-ac` |
+| `BINARY-+` computed on constants | the axioms about numbers |
+| type prescription of `LEN` (the length is a natural number) | not an axiom, see `len-of-make-list-ac` |
+| induction suggested by `FINALCDR` and `LEN` | Kestrel's induction rule, see `finalcdr-iff` |
+| a "fake" rule, for types | not a formula: ACL2's built-in reasoning about types, see below |
+
+### The built-in reasoning about types
+
+ACL2 uses it to see that `(ZP (+ 1 K))` is `NIL` when `K` is a length. This follows from
+the definition of `ZP`: `1 + K` is an integer (`axiomIntegerStep`), and it is positive.
+If `K` is 0, this is `axiom0LessThan1`. Otherwise `0 < K`, and `axiomPositive` says that
+the sum of two positive numbers is positive.
+
+### The whole argument, in short
+
+By induction on `X`:
+
+- If `X` is not a pair, its length is 0, `(ZP 0)` is `T`, and `NTHCDR` returns `X`, which
+  is `(FINALCDR X)`.
+- If `X` is a pair, its length is `1 + K`, where `K` is the length of `(CDR X)`. `ZP` is
+  `NIL` for it, so `NTHCDR` goes on with `(1 + K) + -1` and `(CDR X)`. The sum is `K`, by
+  the rules on `+` in the table. The induction hypothesis gives `(FINALCDR (CDR X))`, which
+  is `(FINALCDR X)`.
+
+**On paper, not checked by Lean:** this argument and the subsection before it.
+
+## `equal-of-append-same-arg1`
+
+**The book and the context `Φ`:** as for `finalcdr-iff`.
+
+**The theorem `φ`:** ACL2's macro `APPEND` stands for `BINARY-APPEND`.
+
+```lisp
+(EQUAL (EQUAL X (BINARY-APPEND X Y)) (EQUAL Y (FINALCDR X)))
+```
+
+### The rules that ACL2 used
+
+| Rule in the log | Where it comes from |
+| --- | --- |
+| definitions of `BINARY-APPEND`, `FINALCDR` | `Φ`; `ENDP` in the definition of `BINARY-APPEND` is in `Φ` too |
+| definition of `NOT` | `axiomNotDef` |
+| `CAR-CONS`, `CDR-CONS` | `axiomCarCons`, `axiomCdrCons` |
+| `CONS-CAR-CDR` | not an axiom, see below |
+| `EQUAL` computed on constants | `axiomEqualDefT`, `axiomEqualDefNil`, `axiomTIsNotNil` |
+| the tau system | not a formula: ACL2's built-in reasoning, see below |
+| induction suggested by `BINARY-APPEND` and `FINALCDR` | Kestrel's induction rule, see `finalcdr-iff` |
+| a "fake" rule, for types | not a formula: ACL2's built-in reasoning about types, see below |
+
+### `CONS-CAR-CDR`
+
+ACL2 stores it as
+
+```lisp
+(EQUAL (CONS (CAR X) (CDR X)) (IF (CONSP X) X (CONS 'NIL 'NIL)))
+```
+
+For a pair, this is `axiomCarCdrElim`. Otherwise `CAR` and `CDR` are `NIL`
+(`axiomCompletionOfCar`, `axiomCompletionOfCdr`).
+
+### The built-in reasoning
+
+The log lists two kinds of reasoning that are in ACL2's code: the reasoning about types,
+and the tau system, which reasons about functions that test what kind of value something
+is, such as `CONSP`. The log does not say which facts they gave, but this doesn't matter
+here: the argument below is complete without them. About such functions, it uses only
+that `CONSP` is true or false for each value, and that `(CONS A B)` is a pair
+(`axiomConspCons`).
+
+### The whole argument, in short
+
+By induction on `X`:
+
+- If `X` is not a pair, `(ENDP X)` is `T`, so `(BINARY-APPEND X Y)` is `Y`, and
+  `(FINALCDR X)` is `X`. Both sides compare `X` and `Y`, in different orders, and `EQUAL`
+  does not depend on the order.
+- If `X` is a pair, it is `(CONS (CAR X) (CDR X))` (`CONS-CAR-CDR`), and
+  `(BINARY-APPEND X Y)` is `(CONS (CAR X) (BINARY-APPEND (CDR X) Y))`. Two pairs are equal
+  exactly when their `CAR`s and their `CDR`s are (`CAR-CONS`, `CDR-CONS`). So `X` equals
+  `(BINARY-APPEND X Y)` exactly when `(CDR X)` equals `(BINARY-APPEND (CDR X) Y)`. The
+  induction hypothesis gives `(EQUAL Y (FINALCDR (CDR X)))`, and `(FINALCDR (CDR X))` is
+  `(FINALCDR X)`.
+
+**On paper, not checked by Lean:** this argument and `CONS-CAR-CDR`.
