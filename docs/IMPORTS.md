@@ -4,7 +4,14 @@ Each theorem in `ACL2Books/` rests on one axiom, `IsTheorem Φ φ`. For each one
 file says why we propose this context `Φ`. The theorems of one book share their `Φ`. How
 books are imported is in D55 of `DECISIONS.md`.
 
-**Books that load other books.** A book can load other books with `include-book`.
+**We always follow ACL2's own proof (D57).** `Φ` holds the definitions and the helper
+theorems that ACL2's proof used, never an argument of our own instead. The sections of
+`evens-and-odds` below describe the import before D57, with arguments on paper for some
+theorems; all 13 theorems are to be checked again by ACL2's route.
+
+**Books that load other books.** *This paragraph describes the import of
+evens-and-odds as it was done before D57; under D57, the helper theorems that ACL2's
+proofs used are imported too.* A book can load other books with `include-book`.
 `evens-and-odds` loads all of its books with `local`: ACL2 uses the theorems of the loaded
 books as rules while it checks the book, but they are not part of what the book exports,
 and including the certified book does not load them. We import none of them in Lean: they

@@ -494,6 +494,12 @@ Doing this by hand is for this one theorem. The other imports keep their axioms.
   - Each element is translated to the position of its first occurrence in a list that
     contains all the elements in question. So different elements have different
     translations, which `Nodup` and membership need.
+- ☐ **Follow ACL2's own proof (D57).** Import the helper theorems that ACL2's proofs
+  used, each from its own book, put them in `Φ` with the definitions they need, and have
+  the script check that every rule in ACL2's log is in `Φ` or built in. Each theorem
+  gets its own context, in ACL2's order of events. Then check all 13 theorems of
+  `evens-and-odds` again by this rule. This needs the next item: a helper theorem is
+  proved true with its own book's dictionary.
 - ☐ **Dictionary agreement,** before combining results of different books
   (from the pilot's findings, `PILOT.md`, section 8). For a fixed package
   environment, prove that evaluation and truth are unchanged when two

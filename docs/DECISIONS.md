@@ -2075,6 +2075,42 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 - The namespace stays `ACL2.Model.Pilot`, and no theorem name, statement or proof
   changed.
 
+## D57. Always follow ACL2's own proof (2026-12-18)
+
+- **Chosen:** the context `Φ` of an imported theorem holds what ACL2's proof of it used:
+  the definitions, and the theorems that the proof used (*helper theorems*). A helper
+  can come from a loaded book or from earlier in the same book. Each helper theorem is
+  imported first, by the same rule, with its own axiom. Lean then proves it true in the
+  model, so it can be part of `Φ`.
+- **One context per theorem, in ACL2's order of events.** A helper is proved before the
+  theorems that use it, from its own context, and its Lean result is reused wherever it
+  is needed. A context shared by a whole book could contain a theorem that is itself
+  proved from that context, which would justify the theorem by itself. This changes
+  D55's "one context `Φ` per book".
+- **Never an argument of our own instead of ACL2's.** We do not look for another proof
+  that fits a smaller `Φ`. If ACL2's proof uses a fact that we cannot put into `Φ`, we
+  stop and decide what to do.
+- **Checked by a script:** every rule in ACL2's log of a theorem must match a built-in
+  axiom of Kestrel's or a fact in `Φ`. A helper theorem must be in `Φ` itself: the
+  definitions of its functions alone are not enough.
+- **Incomplete evidence blocks the import.** Checking each rule that the log reports is
+  mechanical; whether the log reports every fact used is another question. ACL2's
+  built-in reasoning about types, for example, appears in the logs without the facts it
+  gave. If a dependency is missing, a rule has no checked match, or the log leaves a
+  step opaque, the import stops until the facts that step used are accounted for.
+- **Why:** Lean never checks the axiom `IsTheorem Φ φ`. Its evidence should be the same
+  for every theorem, and mechanical: ACL2's own proof, using only the facts in `Φ` and
+  Kestrel's built-in axioms. A
+  proof of our own, found by hand, is evidence of another kind, and a reader can fairly
+  see it as cutting corners.
+- **Changes:** D55, where `Φ` holds only definitions and is shared by a book; and the
+  import of evens-and-odds (`2d56eb1`), whose 13 theorems are to be checked again by this
+  rule.
+- **The axiom check** then expects, for each theorem, its own axiom plus the axioms of
+  the helper theorems it depends on.
+- **Cost:** one more axiom for each helper theorem, each saying that ACL2 proved it; and
+  the script must read definitions written with `MBE`, such as `TRUE-LIST-FIX`.
+
 ## Requirements for later sub-steps
 
 - **Evaluator contract (sub-step 5 onward).** Evaluation must preserve
