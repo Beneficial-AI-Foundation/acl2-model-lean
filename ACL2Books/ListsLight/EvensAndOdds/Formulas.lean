@@ -205,14 +205,8 @@ def evensOfCddr : Term :=
 def evensOfCddrFormula : Formula :=
   .neq evensOfCddr constNil
 
-/--
-**Trusted, not proved in Lean.**
-What we trust is exactly this: in Kestrel's proof system,
-the formula of `EVENS-OF-CDDR` is provable from the definitions in `Φ`
-(and from the built-in axioms, which the proof system always has).
-The evidence is that ACL2 certified the book; Lean does not check it.
--/
-axiom isTheorem_evensOfCddr : IsTheorem Φ evensOfCddrFormula
+-- Derived, not assumed (D58): `isTheorem_evensOfCddr` is a theorem, proved in
+-- `Derivations/EvensOfCddr.lean` from ACL2's trace of its proof.
 
 /-- The theorem `NOT-INTERSECTION-EQUAL-WHEN-NOT-INTERSECTION-EQUAL-OF-EVENS-AND-INTERSECTION-EQUAL-OF-ODDS`, as a term. -/
 def notIntersectionEqualWhenNotIntersectionEqualOfEvensAndIntersectionEqualOfOdds : Term :=

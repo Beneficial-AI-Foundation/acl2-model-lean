@@ -2123,6 +2123,54 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
   ACL2 fact; and a lemma that truth does not change between dictionaries that agree on
   the functions a formula calls.
 
+## D58. Derived and assumed imports (2026-12-21)
+
+- **Two kinds of import.**
+  - *Assumed:* `Formulas.lean` has the axiom `isTheorem_X : IsTheorem Φ φ`, written by
+    `extract_book.py`. The evidence is that ACL2 certified the book. Lean never checks
+    that a derivation exists.
+  - *Derived:* `isTheorem_X` is a theorem. `scripts/derive_proof.py` rebuilds a derivation
+    in Kestrel's proof system from ACL2's trace of its proof, and Lean's kernel checks it.
+    No axiom says "ACL2 proved this".
+- **What each kind trusts.**
+  - Both trust that the formula `φ` is a faithful translation of ACL2's theorem, and that
+    the Lean meanings of the book's functions (`world`) are the right ones. (Their
+    definitions are checked against ACL2's, but the final theorem is only as useful as
+    its statement.)
+  - An assumed import also trusts that `φ` is provable from `Φ` in Kestrel's system: ACL2
+    and the import's route are part of what we trust.
+  - A derived import does not trust ACL2, the trace or the script for the theorem's
+    validity: Lean checks the generated derivation, and the truth of its premises in our
+    model, like any `Φ`. The saved trace only records how we rebuilt the proof from a
+    replay in ACL2. Whether that route is exactly ACL2's is a separate question: a wrong
+    trace could still lead to a valid derivation of the same formula.
+- **Derived is the goal.** An import stays assumed only while the script cannot rebuild
+  its proof. `IMPORTS.md` lists the shapes of proof it does not handle yet.
+- **How it is done.** `book.txt` marks the theorem `theorem NAME derived`. Then:
+  - `extract_book.py` writes the theorem's formula but no axiom;
+  - the book's folder keeps the trace, `acl2-trace-<theorem>.sexp`, written by
+    `scripts/trace_proof.lisp`;
+  - `derive_proof.py` writes `Derivations/<Theorem>.lean` from the trace, `acl2-runes.txt`
+    and `dependencies.txt`. Python only proposes each step (the rule, the substitution,
+    the premises); the lemmas it uses are in `ACL2Model/Derivation.lean`, and none is
+    about a particular book;
+  - `Theorems.lean` proves each premise true in the model, and gets the theorem about
+    ACL2 values by soundness, as before.
+  - CI writes the derivations again and compares them, and `Checks/Derivations.lean`
+    compares the size of each with its recorded baseline. `Checks/Axioms.lean` checks that
+    the derived results use only Lean's standard axioms.
+- **Its own context.** The derivation's context, `ΦAudit`, holds exactly the premises its
+  proof used, with the formulas ACL2 states (D57's one context per theorem). It is not the
+  book's `Φ`, which the assumed theorems of the book keep. Evaluations on constants, which
+  D57 counts as opaque steps, become premises too; Lean proves each one by computing it.
+  So for a derived theorem, D57's open question about opaque steps does not arise: every
+  step that the derivation needs is either rebuilt from the trace or the import fails.
+- **Names.** The derivation keeps the name of the axiom it replaces, `isTheorem_X`, so the
+  rest of the book does not change; its type names the new context.
+- **The first one:** `evens-of-cddr`, 2918 applications of Kestrel's rules.
+- **Why:** an axiom says "trust ACL2 and this translation"; a derivation that Lean checks
+  removes ACL2 from what we trust, and is evidence of the same kind for every theorem.
+
 ## Requirements for later sub-steps
 
 - **Evaluator contract (sub-step 5 onward).** Evaluation must preserve

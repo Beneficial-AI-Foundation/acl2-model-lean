@@ -57,6 +57,22 @@ jobs:
           git add --all ACL2Books
           git diff --cached --exit-code -- ACL2Books
 
+      # A derived import (D58) rests on a derivation that the script writes from the saved
+      # trace of ACL2's proof. `lake build` has checked the derivation; this checks that it is
+      # exactly what the script writes, as for the formulas. This does not run ACL2.
+      - name: Check the generated derivations
+        run: |
+          find ACL2Books -path '*/Derivations/*.lean' -delete
+          find ACL2Books -name book.txt -print0 | sort -z \
+            | xargs -0 grep -lE '^theorem \S+ derived' \
+            | xargs -n1 dirname | xargs -n1 python3 scripts/derive_proof.py
+          git add --all ACL2Books
+          git diff --cached --exit-code -- ACL2Books
+
+      # The size of each derivation must be its recorded baseline (`Checks/Derivations.lean`).
+      - name: Check the size of the derivations
+        run: lake env lean Checks/Derivations.lean
+
       # The map of the imported theorems must be what the script writes from the books.
       - name: Check the map of the theorems
         run: |

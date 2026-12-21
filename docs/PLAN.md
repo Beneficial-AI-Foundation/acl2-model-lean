@@ -503,8 +503,25 @@ Doing this by hand is for this one theorem. The other imports keep their axioms.
   - ✅ The saved report of the rules (`acl2-runes.txt`, checked again in CI without
     ACL2) and the dependency checker, report only (`dependencies.txt`), on all three
     books.
-  - ☐ All imports so far (20 theorems) are pending re-audit under D57. None is
-    without reported opaque dependencies: each has an opaque step. Class 3 is not decided yet.
+  - ☐ The 19 assumed imports are pending re-audit under D57. None is without reported
+    opaque dependencies: each has an opaque step. Class 3 is not decided yet.
+    `evens-of-cddr` is derived (next item), so it needs no re-audit.
+- ☐ **Derived imports (D58).** Rebuild a derivation in Kestrel's proof system from the
+  trace of ACL2's proof, and have Lean check it, so that the theorem needs no axiom.
+  - ✅ `evens-of-cddr` is derived: `scripts/derive_proof.py` writes
+    `Derivations/EvensOfCddr.lean` from `acl2-trace-evens-of-cddr.sexp`, with the
+    library `ACL2Model/Derivation.lean`. Baseline: 2918 applications of Kestrel's
+    rules, checked by `Checks/Derivations.lean`; the derivation builds in about 1.1 s,
+    the library in about 1.2 s. Where its route differs from ACL2's: `IMPORTS.md`.
+  - ☐ Make the trace in the certification run, from `extract_book.py`, instead of by a
+    replay made by hand.
+  - ☐ Handle the shapes of proof that the script does not handle yet (`IMPORTS.md`,
+    "Derived imports"):
+    - ☐ rewriting inside one branch of an `IF` whose test is not decided;
+    - ☐ a case split inside a term whose two branches become equal;
+    - ☐ a split on more than one test, or nested splits;
+    - ☐ congruence for a function of more than 3 arguments;
+    - ☐ a rule with more than one hypothesis.
 - ☐ **Dictionary agreement,** before combining results of different books
   (from the pilot's findings, `PILOT.md`, section 8). For a fixed package
   environment, prove that evaluation and truth are unchanged when two

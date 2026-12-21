@@ -39,6 +39,11 @@ The theorems and definitions of the books may use these axioms
 and Lean's three standard ones, and nothing else.
 The accepted axioms are printed, since they are what we trust.
 
+A theorem of a book can also be *derived* (D58): Lean checks a derivation of it, and no
+axiom says "ACL2 proved this". For each derived theorem, the list `derivedTheorems` below
+names the results that rest on it. Each of them must be a theorem, and use only Lean's
+standard axioms.
+
 A successful build is not enough.
 Lean accepts a proof that contains `sorry`, with only a warning,
 and it accepts any new `axiom` with no warning at all.
@@ -132,8 +137,38 @@ def checkLibrary (library : Name) (hasTrustedAxioms : Bool) : CoreM Unit := do
     logInfo s!"Trusted axioms, each saying \"ACL2 proved this\": {trusted.length}\n\
       {"\n".intercalate (trusted.map fun name => s!"- {name}")}"
 
+/--
+The derived imports (D58): the derivation, and the results about ACL2 values and about
+Lean's types that rest on it. None of them may use an axiom of ours.
+-/
+def derivedTheorems : List Name :=
+  [`ACL2.Books.ListsLight.EvensAndOdds.isTheorem_evensOfCddr,
+   `ACL2.Books.ListsLight.EvensAndOdds.trueInModel_evensOfCddr,
+   `ACL2.Books.ListsLight.EvensAndOdds.evens_of_cddr_value,
+   `ACL2.Books.ListsLight.EvensAndOdds.evens_of_cddr]
+
+/-- Check that each derived result is a theorem that uses only Lean's standard axioms. -/
+def checkDerived : CoreM Unit := do
+  let mut problems : Array String := #[]
+  for name in derivedTheorems do
+    match (← getEnv).find? name with
+    | some (.thmInfo _) =>
+      let bad := (← collectAxioms name).filter (!standardAxioms.contains ·)
+      unless bad.isEmpty do
+        problems := problems.push s!"{name} uses the axioms {bad.toList}"
+    | some _ => problems := problems.push s!"{name} is not a theorem"
+    | none => problems := problems.push s!"{name} is missing"
+  unless problems.isEmpty do
+    throwError "The check of the derived imports failed:\n\
+      {"\n".intercalate (problems.toList.map ("- " ++ ·))}"
+  logInfo s!"The check of the derived imports passed: {derivedTheorems.length} theorems \
+    use only {", ".intercalate (standardAxioms.map toString)}:\n\
+    {"\n".intercalate (derivedTheorems.map fun name => s!"- {name}")}"
+
 run_cmd Elab.Command.liftCoreM (checkLibrary `ACL2Model (hasTrustedAxioms := false))
 
 run_cmd Elab.Command.liftCoreM (checkLibrary `ACL2Examples (hasTrustedAxioms := false))
 
 run_cmd Elab.Command.liftCoreM (checkLibrary `ACL2Books (hasTrustedAxioms := true))
+
+run_cmd Elab.Command.liftCoreM checkDerived

@@ -78,6 +78,8 @@ def read_book_file(folder):
         words = line.split("#")[0].split()
         if not words:
             continue
+        if words[:1] == ["theorem"] and words[2:] == ["derived"]:
+            words = words[:2]
         if len(words) != 2 or words[0] not in found:
             stop(f"book.txt: cannot understand the line: {line}")
         if words[1] in found[words[0]]:
@@ -88,6 +90,12 @@ def read_book_file(folder):
     for name in found["theorem"] + found["definition"]:
         split_symbol(name)
     return found["book"][0], found["theorem"], found["definition"]
+
+
+def derived_theorems(folder):
+    """The theorems that `book.txt` marks `derived`: Lean checks their derivation (D58)."""
+    return [line.split()[1] for line in (folder / "book.txt").read_text().splitlines()
+            if line.split("#")[0].split()[::2] == ["theorem", "derived"]]
 
 
 def questions_for(theorems, definitions):
@@ -495,7 +503,7 @@ def show(expression, indent, nested=False):
 RULE = "-" * 80
 
 
-def write_lean(namespace, book, theorems, definitions, checksum, answers):
+def write_lean(namespace, book, theorems, definitions, checksum, answers, derived=()):
     """The text of `Formulas.lean`."""
     functions = read_builtins()
     version, *answers = answers
@@ -529,6 +537,19 @@ def write_lean(namespace, book, theorems, definitions, checksum, answers):
     claims = []
     for symbol, formula in zip(theorems, formulas):
         name, shown = lean_name(symbol), split_symbol(symbol)[1]
+        claim = f"""/--
+**Trusted, not proved in Lean.**
+What we trust is exactly this: in Kestrel's proof system,
+the formula of `{shown}` is provable from the definitions in `Φ`
+(and from the built-in axioms, which the proof system always has).
+The evidence is that ACL2 certified the book; Lean does not check it.
+-/
+axiom isTheorem_{name} : IsTheorem Φ {name}Formula
+"""
+        if symbol in derived:
+            claim = f"""-- Derived, not assumed (D58): `isTheorem_{name}` is a theorem, proved in
+-- `Derivations/{name[0].upper() + name[1:]}.lean` from ACL2's trace of its proof.
+"""
         claims.append(f"""/-- The theorem `{shown}`, as a term. -/
 def {name} : Term :=
   {show(to_lean(formula, functions), 2)}
@@ -537,15 +558,7 @@ def {name} : Term :=
 def {name}Formula : Formula :=
   .neq {name} constNil
 
-/--
-**Trusted, not proved in Lean.**
-What we trust is exactly this: in Kestrel's proof system,
-the formula of `{shown}` is provable from the definitions in `Φ`
-(and from the built-in axioms, which the proof system always has).
-The evidence is that ACL2 certified the book; Lean does not check it.
--/
-axiom isTheorem_{name} : IsTheorem Φ {name}Formula
-""")
+{claim}""")
 
     sections = "\n".join
     return f"""/-
@@ -627,7 +640,8 @@ def main():
         saved, saved_runes = ask_acl2(book, theorems, questions)
     checksum, answers = read_answers(saved, book, questions)
     namespace = ".".join(("ACL2.Books",) + folder.relative_to(ROOT / "ACL2Books").parts)
-    lean = write_lean(namespace, book, theorems, definitions, checksum, answers)
+    lean = write_lean(namespace, book, theorems, definitions, checksum, answers,
+                      derived_theorems(folder))
     # Write only now, so that nothing changes if something went wrong above.
     if not options.from_saved:
         output_file.write_text(saved)

@@ -26,7 +26,9 @@ Everything comes from the books, so there is nothing to write by hand:
 - the version about ACL2 values is the theorem in `Theorems.lean` with the ACL2 name
   and the suffix `_value` (D55);
 - the versions about Lean's types are the theorems in `Corollaries.lean` whose proof
-  uses the axiom "ACL2 proved this" of the ACL2 theorem. Lean records this;
+  uses the axiom "ACL2 proved this" of the ACL2 theorem. Lean records this. If the ACL2
+  theorem is derived (D58), there is no axiom: they are the theorems whose proof uses the
+  derivation, which is a theorem with the same name;
 - what they say is the first paragraph of their docstrings.
 
 If there is no version about Lean's types, the docstring of the version about ACL2 values
@@ -54,10 +56,34 @@ def paragraphsOf (name : Name) : CoreM (List String) := do
 def wordsOf (symbol : String) : List String :=
   ((symbol.splitOn "::").getLast!.toLower).splitOn "-"
 
-/-- The axiom that says "ACL2 proved this", as `extract_book.py` names it. -/
+/--
+The axiom that says "ACL2 proved this", as `extract_book.py` names it.
+For a derived theorem (D58), the theorem with this name is its derivation.
+-/
 def axiomOf (book : Name) (symbol : String) : Name :=
   let words := wordsOf symbol
   book ++ .mkSimple ("isTheorem_" ++ words.head! ++ String.join (words.tail!.map (·.capitalize)))
+
+/--
+Does the proof of `name` use the theorem `target`, directly or through other declarations
+of the books? Lean records the axioms that a proof uses, but not the theorems.
+-/
+partial def usesTheorem (target name : Name) : StateT NameSet CoreM Bool := do
+  if name == target then return true
+  if (← get).contains name then return false
+  modify (·.insert name)
+  let some value := ((← getEnv).find? name).bind (·.value? (allowOpaque := true))
+    | return false
+  for used in value.getUsedConstants do
+    if (`ACL2.Books).isPrefixOf used then
+      if ← usesTheorem target used then return true
+  return false
+
+/-- Does the proof of `name` rest on `evidence`, an axiom or a derivation? -/
+def restsOn (evidence name : Name) : CoreM Bool := do
+  if (← getConstInfo evidence) matches .axiomInfo _ then
+    return (← collectAxioms name).contains evidence
+  (usesTheorem evidence name).run' {}
 
 /-- The theorems that a person wrote in a module, in the order of the file. -/
 def theoremsOf (module : Name) : CoreM (List Name) := do
@@ -81,7 +107,7 @@ def bookSection (folder : Name) : CoreM String := do
     (((line.splitOn "#").head!.splitOn " ").filter (· ≠ ""))
   let entries (kind : String) : List String :=
     lines.filterMap fun
-      | [k, name] => if k == kind then some name else none
+      | [k, name] | [k, name, "derived"] => if k == kind then some name else none
       | _ => none
   let [book] := entries "book" | throwError "{path}/book.txt must have one book"
   let aboutValues ← theoremsOf (`ACL2Books ++ folder ++ `Theorems)
@@ -90,14 +116,15 @@ def bookSection (folder : Name) : CoreM String := do
   let mut meanings := ""
   let mut mapped : List Name := []
   for symbol in entries "theorem" do
-    let trusted := axiomOf namesIn symbol
+    let evidence := axiomOf namesIn symbol
     let acl2Name := "-".intercalate (wordsOf symbol)
     let value := namesIn ++ .mkSimple ("_".intercalate (wordsOf symbol) ++ "_value")
     unless aboutValues.contains value do
       throwError "{acl2Name}: there is no theorem {value} in Theorems.lean"
-    unless (← collectAxioms value).contains trusted do
-      throwError "{value} does not use the axiom {trusted}"
-    let versions ← aboutTypes.filterM fun name => return (← collectAxioms name).contains trusted
+    unless ← restsOn evidence value do
+      throwError "{value} does not use {evidence}"
+    let derived := (← getConstInfo evidence) matches .thmInfo _
+    let versions ← aboutTypes.filterM (restsOn evidence)
     mapped := mapped ++ versions
     let reasons := (← paragraphsOf value).filter (·.startsWith noVersion)
     let shown (name : Name) := s!"`{name.getString!}`"
@@ -114,7 +141,8 @@ def bookSection (folder : Name) : CoreM String := do
         pure (", ".intercalate (versions.map shown))
       | _, _ => throwError "{value}: its docstring says that there is no version about Lean's \
           types, but there is: {versions}"
-    rows := rows ++ s!"| `{acl2Name}` | {shown value} | {cell} |\n"
+    let kind := if derived then " (derived)" else ""
+    rows := rows ++ s!"| `{acl2Name}`{kind} | {shown value} | {cell} |\n"
   for name in aboutTypes do
     unless mapped.contains name do
       throwError "{name} is in Corollaries.lean, but does not use a theorem of the book"
@@ -145,7 +173,8 @@ A map from ACL2 to Lean. For each imported theorem of an ACL2 book, it gives:
   They are derived from the first one, and do not mention ACL2.
 
 What we trust for each theorem, and why, is in [`IMPORTS.md`](IMPORTS.md). The rules for the
-names are in D55 of [`DECISIONS.md`](DECISIONS.md).
+names are in D55 of [`DECISIONS.md`](DECISIONS.md). A theorem marked *(derived)* rests on a
+derivation that Lean checks, not on an axiom (D58).
 "
 
 run_cmd Elab.Command.liftCoreM do

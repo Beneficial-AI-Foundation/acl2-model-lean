@@ -1,17 +1,22 @@
 # Imported theorems: what we trust, and why
 
-Each theorem in `ACL2Books/` rests on one axiom, `IsTheorem Φ φ`. For each one, this
-file says why we propose this context `Φ`. The theorems of one book share their `Φ`. How
-books are imported is in D55 of `DECISIONS.md`.
+Each theorem in `ACL2Books/` rests on one axiom, `IsTheorem Φ φ`, unless it is *derived*:
+then Lean checks a derivation of it, and no axiom is needed (D58, and "Derived imports"
+below). For each assumed theorem, this file says why we propose this context `Φ`. The
+assumed theorems of one book share their `Φ`. How books are imported is in D55 of
+`DECISIONS.md`.
+
+**Derived so far: `evens-of-cddr`.** The other 19 imports are assumed.
 
 **We always follow ACL2's own proof (D57).** `Φ` holds the definitions and the helper
 theorems that ACL2's proof used, never an argument of our own instead. The sections of
 `evens-and-odds` below describe the import before D57, with arguments on paper for some
 theorems; all 13 theorems are to be checked again by ACL2's route.
 
-**Pending re-audit under D57: every import so far,** the 3 theorems of `make-list-ac`,
-the 4 of `finalcdr` and the 13 of `evens-and-odds`. Their sections below were written
-before D57. For each book, `acl2-runes.txt` saves the rules that ACL2's proofs used, and
+**Pending re-audit under D57: every assumed import,** the 3 theorems of `make-list-ac`,
+the 4 of `finalcdr` and 12 of the 13 of `evens-and-odds` (19 in all). Their sections below
+were written before D57. `evens-of-cddr` is derived, so it needs no re-audit.
+For each book, `acl2-runes.txt` saves the rules that ACL2's proofs used, and
 `dependencies.txt` sorts each one into three classes: an exact match (a formula of `Φ`,
 a Kestrel axiom, or a theorem imported earlier), a named ACL2 fact, or an opaque step.
 The report does not count reasoning that ACL2 never names at all, such as its
@@ -38,6 +43,41 @@ ACL2's proof log shows the rules it used, including rules from the loaded books;
 does not give a derivation in Kestrel's system. For each theorem, the section below
 explains how the facts it relies on follow from `Φ` and the built-in axioms, or lists
 them as part of what we trust.
+
+## Derived imports
+
+A derived theorem (D58) rests on a derivation in Kestrel's proof system that Lean checks:
+`Derivations/<Theorem>.lean` in the book's folder, written by `scripts/derive_proof.py`.
+
+**What is trusted:** only that the formula `φ` translates ACL2's theorem faithfully, and
+that `world` gives the book's functions their right meaning. ACL2, its trace and the
+script are not trusted for the theorem's validity: Lean checks the generated derivation
+and the truth of its premises in our model.
+
+**The evidence:** the trace of ACL2's proof, `acl2-trace-<theorem>.sexp`, which
+`scripts/trace_proof.lisp` writes. It records, for each step of the proof, the clause
+before and after, the rules ACL2 cited, and every evaluation on constants, including those
+that ACL2 does not record itself. The trace is not made by `extract_book.py` yet: it comes
+from a replay of the theorem's event, made by hand (see the section of each derived
+theorem). The saved trace records how we rebuilt the proof from that replay; CI checks
+that the derivation is regenerated from it. Lean checks the derivation, so a wrong trace
+cannot make a false theorem, but it could still lead to a valid derivation by a route
+that is not exactly ACL2's.
+
+**What the script does not handle yet.** It stops, rather than guessing, on these shapes
+of proof:
+
+1. rewriting inside one branch of an `IF` whose test is not decided, so that an equality
+   holds only under that branch's hypothesis;
+2. a case split inside a term whose two branches become equal, which is how ACL2's
+   preprocessing closes a clause written as one `IF` term (see difference 1 of
+   `evens-of-cddr`);
+3. a proof that splits on more than one test, or splits again inside a branch;
+4. congruence for a function of more than 3 arguments;
+5. a rule with more than one hypothesis.
+
+It also stops on a test that is a constant other than `'T` or `NIL`. Each of these needs a
+lemma in `ACL2Model/Derivation.lean` or a case in the script, not new evidence.
 
 ## `len-of-make-list-ac`
 
@@ -873,7 +913,9 @@ result.
 
 ## `evens-of-cddr`
 
-**The book and the context `Φ`:** see the introduction to the book.
+**Derived (D58):** `isTheorem_evensOfCddr` is a theorem, proved in
+`ACL2Books/ListsLight/EvensAndOdds/Derivations/EvensOfCddr.lean`. It uses no axiom of ours,
+and neither do `evens_of_cddr_value` and the corollary `evens_of_cddr`.
 
 **The theorem `φ`:** "dropping two elements of `X` drops one element of `(EVENS X)`".
 
@@ -881,24 +923,55 @@ result.
 (EQUAL (EVENS (CDR (CDR X))) (CDR (EVENS X)))
 ```
 
-### The rules that ACL2 used
+**The premises (`EvensOfCddr.ΦAudit`),** with the formulas ACL2 states, each proved true
+in the model in `Theorems.lean`:
 
-| Rule in the log | Where it comes from |
+| Premise | From ACL2's proof |
 | --- | --- |
-| definition of `EVENS` | `Φ` |
+| `definitionEvens` | the rune `(:DEFINITION EVENS)` |
+| `rewriteDefaultCdr` | the rune `(:REWRITE DEFAULT-CDR)`, a theorem of ACL2's source |
+| `evaluation1`: `(CDR 'NIL) = 'NIL` | an evaluation; one of its two uses has no rune |
+| `evaluation2`: `(EVENS 'NIL) = 'NIL` | the rune `(:EXECUTABLE-COUNTERPART EVENS)` |
+| `evaluation3`: `(EQUAL 'NIL 'NIL) = 'T` | the rune `(:EXECUTABLE-COUNTERPART EQUAL)` |
 
-No rule from a loaded book, and no reasoning about types.
+The proof also used `CDR-CONS`, which is Kestrel's built-in axiom `axiomCdrCons`, so it is
+not a premise.
 
-### The whole argument, in short
+**The route,** as ACL2's: rewrite the goal with the definition of `EVENS`; split on
+`(CONSP X)`; in the branch where `X` is a pair, `CDR-CONS` and `EQUAL` on equal arguments
+give `'T`; in the other, `DEFAULT-CDR` and the three evaluations give `'T`. The derivation
+has 2918 applications of Kestrel's rules.
 
-No induction is needed:
+**Where the derivation's route differs from ACL2's:**
 
-- If `X` is a pair, `(EVENS X)` is `(CONS (CAR X) (EVENS (CDDR X)))` (F3), whose `CDR` is
-  `(EVENS (CDDR X))` (F2).
-- If `X` is an atom, `(EVENS X)` is `NIL`, whose `CDR` is `NIL`. And `(CDDR X)` is `NIL`
-  (F2, twice), whose `EVENS` is `NIL`.
+1. **The first branch.** ACL2 closed the clause `((NOT (CONSP X)) …)` by preprocessing: it
+   wrote the clause as one `IF` term and simplified it to `'T`, with a case split inside the
+   term. The derivation rewrites the clause's literal under the branch's hypothesis
+   `(CONSP X) ≠ NIL` instead, with the same rules ACL2 cited.
+2. **Clauses as formulas.** ACL2's clauses are lists of literals. The derivation writes a
+   branch as the formula "`ψ`, or the branch's hypothesis is false". This encoding is the
+   script's.
+3. **`DEFAULT-CDR`'s hypothesis.** Its saved formula is the term
+   `(IMPLIES (NOT (CONSP X)) (EQUAL (CDR X) 'NIL))`. To use it, the derivation opens
+   `IMPLIES` with Kestrel's `axiomImpliesDef` and reduces the `IF` on `'T`, with congruence
+   for `IF`. These are Kestrel's axioms, not rules that ACL2 reports; ACL2 uses the rule
+   as a conditional rewrite.
 
-**On paper, not checked by Lean:** this argument.
+**How the trace was made.** By a replay, not by the certification run, with ACL2 8.7 on
+SBCL. The world was that of the book just before the event: its first 57 lines, with its
+`local` `include-book` forms made non-local so that they stay loaded (they are in force at
+this point of the certification too). Then `scripts/trace_proof.lisp` was loaded, and the
+event was run as it is in the book:
+
+```lisp
+(defthmd evens-of-cddr
+  (equal (evens (cddr x))
+         (cdr (evens x)))
+  :hints (("Goal" :in-theory (enable evens))))
+```
+
+The proof it traced cites the same rules as the certification run, which
+`acl2-runes.txt` saves.
 
 ## `not-intersection-equal-when-not-intersection-equal-of-evens-and-intersection-equal-of-odds`
 

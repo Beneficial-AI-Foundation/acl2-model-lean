@@ -12,6 +12,7 @@ import ACL2Books.ACL2Functions.Evens
 import ACL2Books.ACL2Functions.Odds
 import ACL2Books.ACL2Functions.IntersectionEqual
 import ACL2Books.ListsLight.EvensAndOdds.Formulas
+import ACL2Books.ListsLight.EvensAndOdds.Derivations.EvensOfCddr
 
 --------------------------------------------------------------------------------
 
@@ -30,6 +31,10 @@ of `ACL2Books/ListsLight/MakeListAc/Theorems.lean`:
    Lean functions.
 
 Steps 1 and 2 are shared by the 13 theorems.
+
+One theorem, `EVENS-OF-CDDR`, is *derived* (D58): `Derivations/EvensOfCddr.lean` proves
+it in Kestrel's proof system from the premises that ACL2's proof used, so step 3 uses no
+axiom. Its premises are not the book's `Φ`, so step 2 is done for them separately, below.
 
 The theorems hold for well-formed values, that is, values without junk (D54). The
 variables here are lists and elements, which can be anything, so every variable needs
@@ -414,11 +419,64 @@ theorem not_intersection_equal_of_evens_and_odds_when_no_duplicatesp_equal_value
 ## Members and Duplicates
 -/
 
-/-- `EVENS-OF-CDDR` is true in the model, because ACL2 proved it. -/
+namespace EvensOfCddr
+
+/-!
+The five premises of the derivation of `EVENS-OF-CDDR` are true in the model: ACL2's
+definition of `EVENS`, the rule `DEFAULT-CDR`, and three evaluations on constants.
+-/
+
+theorem trueInModel_definitionEvens (env : PackageEnv) :
+    TrueInModel env world definitionEvens := by
+  intro a _
+  rw [definitionEvens, holds_eq]
+  simp only [evalTerm_callEvens, evalTerm_callIf, evalTerm_callConsp, evalTerm_constNil,
+             evalTerm_callCons, evalTerm_callCar, evalTerm_callCdr]
+  generalize evalTerm env world a (varName "L") = l
+  conv_lhs => rw [evens.eq_def]
+  cases l <;> rfl
+
+theorem trueInModel_rewriteDefaultCdr (env : PackageEnv) :
+    TrueInModel env world rewriteDefaultCdr := by
+  intro a _
+  simp only [rewriteDefaultCdr, holds_neq, evalTerm_callImplies, evalTerm_callNot,
+             evalTerm_callConsp, evalTerm_callEqual, evalTerm_callCdr, evalTerm_constNil]
+  generalize evalTerm env world a (varName "X") = x
+  cases x <;> simp [Builtin.implies, Builtin.not, Builtin.consp, Builtin.equal, Builtin.cdr]
+
+theorem trueInModel_evaluation1 (env : PackageEnv) : TrueInModel env world evaluation1 := by
+  intro a _
+  simp [evaluation1]
+  decide
+
+theorem trueInModel_evaluation2 (env : PackageEnv) : TrueInModel env world evaluation2 := by
+  intro a _
+  simp only [evaluation2, holds_neq, evalTerm_callEqual, evalTerm_callEvens, evalTerm_constNil]
+  rw [evens.eq_def]
+  decide
+
+theorem trueInModel_evaluation3 (env : PackageEnv) : TrueInModel env world evaluation3 := by
+  intro a _
+  simp [evaluation3]
+  decide
+
+theorem trueInModel_ΦAudit (env : PackageEnv) : ∀ ψ ∈ ΦAudit, TrueInModel env world ψ := by
+  intro ψ h
+  simp only [ΦAudit, Finset.mem_insert, Finset.mem_singleton] at h
+  rcases h with rfl | rfl | rfl | rfl | rfl
+  · exact trueInModel_definitionEvens env
+  · exact trueInModel_evaluation1 env
+  · exact trueInModel_rewriteDefaultCdr env
+  · exact trueInModel_evaluation2 env
+  · exact trueInModel_evaluation3 env
+
+end EvensOfCddr
+
+/-- `EVENS-OF-CDDR` is true in the model, by its derivation: no axiom of ours is used. -/
 theorem trueInModel_evensOfCddr (env : PackageEnv) (hValid : env.Valid) :
     TrueInModel env world evensOfCddrFormula :=
-  trueInModel_of_isTheorem env hValid world (world_preserves env) Φ (trueInModel_Φ env)
-    evensOfCddrFormula isTheorem_evensOfCddr
+  trueInModel_of_isTheorem env hValid world (world_preserves env) EvensOfCddr.ΦAudit
+    (EvensOfCddr.trueInModel_ΦAudit env) evensOfCddrFormula isTheorem_evensOfCddr
 
 /--
 Dropping two elements from a list drops one element from `EVENS` of it.

@@ -34,7 +34,9 @@ The proofs of the model have no `sorry`, and use only Lean's standard axioms
 
 Theorems from ACL2's books are imported in a separate library, `ACL2Books/`,
 which has just started. Each one rests on one more axiom, which says that ACL2
-proved it. The model does not use these axioms.
+proved it, unless it is *derived*: then Lean checks a proof of it in Kestrel's system,
+rebuilt from ACL2's proof, and no axiom is needed. So far one theorem is derived. The
+model does not use these axioms.
 
 The soundness theorem, in `ACL2Model/Soundness.lean`:
 
@@ -83,9 +85,12 @@ The other two theorems of the same book are imported too, each with its own axio
 
 ## What to keep in mind
 
-- **For each imported theorem, two things are trusted:** that ACL2 proved
-  the theorem, and that its translation into Kestrel's formulas is faithful.
-  Lean cannot check either of them.
+- **Every imported theorem depends on its translation:** that the Lean formula
+  says what ACL2's theorem says, and that the Lean functions match ACL2's. Lean
+  cannot check this.
+- **Assumed and derived imports (D58).** An assumed import also takes as an axiom
+  that the formula is provable in Kestrel's system, backed by ACL2's certification.
+  A derived import replaces that axiom with a derivation that Lean checks.
 - **The model is sound, not complete.** Some formulas are true in the model but
   are not theorems of ACL2.
 
@@ -108,9 +113,10 @@ formalization is downloaded automatically, at the revision given in `lakefile.to
 
 After every push to `master`, GitHub runs this build, and then checks the axioms:
 the model and the examples use only Lean's standard ones, and the imported books only
-those and the ones that say "ACL2 proved this", which are listed. It also writes the
-files with these axioms again, from the saved answers of ACL2, and fails if anything
-differs.
+those and the ones that say "ACL2 proved this", which are listed, and the derived
+theorems none of these. It also writes the files with these axioms again, from the saved
+answers of ACL2, and the derivations from the saved traces, and fails if anything
+differs or if a derivation changes size.
 To run the check of the axioms yourself, after `lake build`:
 
 ```bash

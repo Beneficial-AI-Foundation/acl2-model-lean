@@ -38,7 +38,8 @@ element in common with `B`, then so has `C`" appear here in the equivalent form 
 has none, then neither has `A`".
 
 Each theorem is followed by its list of axioms, which includes the axiom "ACL2 proved
-this". The build fails if the list changes.
+this", except for `evens_of_cddr`: its ACL2 theorem is derived (D58), so it uses only
+Lean's standard axioms. The build fails if a list changes.
 
 Three theorems of the book have no version here; their docstrings in `Theorems.lean` say
 why: `symbol-listp-of-evens`, `symbol-listp-of-odds`, and
@@ -251,10 +252,7 @@ theorem evens_of_cddr {α : Type u} (l : List α) : evens l.tail.tail = (evens l
     ((evens_sublist _).trans ((List.tail_sublist _).trans (List.tail_sublist l))).subset fromACL2
 
 /--
-info: 'ACL2.Books.ListsLight.EvensAndOdds.evens_of_cddr' depends on axioms: [propext,
- Classical.choice,
- Quot.sound,
- isTheorem_evensOfCddr]
+info: 'ACL2.Books.ListsLight.EvensAndOdds.evens_of_cddr' depends on axioms: [propext, Classical.choice, Quot.sound]
 -/
 #guard_msgs in
 #print axioms evens_of_cddr
