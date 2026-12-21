@@ -15,9 +15,13 @@ The folder has a file `book.txt`, which says what to extract. The script:
    and lets ACL2 certify every copy there, the books that are loaded first;
 2. asks ACL2 for the theorems and definitions, and saves the answers,
    as ACL2 prints them, in `acl2-output.txt`;
-3. writes `Formulas.lean` from `book.txt` and `acl2-output.txt`.
+3. asks ACL2 for the rules that the proofs of the theorems used, and of the theorems
+   that these proofs used, and so on, and saves the answers in `acl2-runes.txt`
+   (see `scripts/runes.py`);
+4. writes `Formulas.lean` from `book.txt` and `acl2-output.txt`.
 
-With `--from-saved`, it only does step 3, which does not need ACL2.
+With `--from-saved`, it does not run ACL2: it checks that `acl2-runes.txt` agrees with
+itself and with `acl2-output.txt`, and does step 4.
 
 The books are read from the folder that comes with the Homebrew installation of ACL2.
 No certificate from that folder is used: ACL2 runs with the temporary folder
@@ -40,6 +44,8 @@ import subprocess
 import sys
 import tempfile
 import time
+
+import runes
 
 ROOT = Path(__file__).resolve().parent.parent
 TABLE = ROOT / "ACL2Model/Evaluation.lean"
@@ -132,7 +138,10 @@ def run_acl2(commands, folder, books):
     and return all that it prints. Stop if ACL2 reports another folder of system books.
     """
     executable = installation()[0]
-    environment = dict(os.environ, ACL2_CUSTOMIZATION="NONE", ACL2_SYSTEM_BOOKS=str(books))
+    # With ACL2_WRITE_EVENT_DATA, certify-book also writes the rules of each proof in
+    # BOOK@event-data.lsp. This records the proofs and does not change them.
+    environment = dict(os.environ, ACL2_CUSTOMIZATION="NONE", ACL2_SYSTEM_BOOKS=str(books),
+                       ACL2_WRITE_EVENT_DATA="t")
     result = subprocess.run([executable],
                             input="\n".join([system_question(books)] + commands) + "\n",
                             cwd=folder, env=environment, capture_output=True, text=True)
@@ -303,6 +312,7 @@ def ask_acl2(book, theorems, questions):
                       for cert in staged.rglob("*.cert"))
         if made != sorted(paths):
             stop(f"the certificates in the temporary folder are not those of the books: {made}")
+        saved_runes = runes.ask(paths, staged, book, theorems)
         copy = staged / f"{book}.lisp"
         output = run_acl2([f'(include-book "{copy.stem}")', '(defpkg "EMPTYPK" nil)',
                            '(in-package "EMPTYPK")'] + questions, copy.parent, staged)
@@ -320,7 +330,13 @@ def ask_acl2(book, theorems, questions):
     saved += "\n"
     for question, answer in zip(questions, answers):
         saved += f"{PROMPT}{question}\n{answer}"
-    return saved
+    return saved, saved_runes
+
+
+def certified_books(saved, book):
+    """The books that `acl2-output.txt` says were certified, in order."""
+    listed = re.findall(r"^;   (\S+)\.lisp: [0-9a-f]{64}$", saved, re.MULTILINE)
+    return listed or [book]
 
 
 def read_answers(saved, book, questions):
@@ -595,21 +611,27 @@ def main():
     parser = argparse.ArgumentParser(description="Extract an ACL2 book as Lean formulas.")
     parser.add_argument("folder", type=Path, help="the folder of the book, with its book.txt")
     parser.add_argument("--from-saved", action="store_true",
-                        help="only write Formulas.lean, from the saved acl2-output.txt")
+                        help="do not run ACL2: check acl2-runes.txt, and write Formulas.lean "
+                             "from the saved acl2-output.txt")
     options = parser.parse_args()
     folder = options.folder.resolve()
     if ROOT / "ACL2Books" not in folder.parents:
         stop("the folder must be inside ACL2Books/")
     book, theorems, definitions = read_book_file(folder)
     questions = questions_for(theorems, definitions)
-    output_file = folder / "acl2-output.txt"
-    saved = output_file.read_text() if options.from_saved else ask_acl2(book, theorems, questions)
+    output_file, runes_file = folder / "acl2-output.txt", folder / "acl2-runes.txt"
+    if options.from_saved:
+        saved, saved_runes = output_file.read_text(), runes_file.read_text()
+        runes.check_saved(saved_runes, certified_books(saved, book), book, theorems)
+    else:
+        saved, saved_runes = ask_acl2(book, theorems, questions)
     checksum, answers = read_answers(saved, book, questions)
     namespace = ".".join(("ACL2.Books",) + folder.relative_to(ROOT / "ACL2Books").parts)
     lean = write_lean(namespace, book, theorems, definitions, checksum, answers)
     # Write only now, so that nothing changes if something went wrong above.
     if not options.from_saved:
         output_file.write_text(saved)
+        runes_file.write_text(saved_runes)
     (folder / "Formulas.lean").write_text(lean)
     print(f"Wrote {folder.relative_to(ROOT)}/Formulas.lean")
 

@@ -2075,41 +2075,53 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 - The namespace stays `ACL2.Model.Pilot`, and no theorem name, statement or proof
   changed.
 
-## D57. Always follow ACL2's own proof (2026-12-18)
+## D57. Always follow ACL2's own proof (2026-12-18, revised the same day)
 
-- **Chosen:** the context `Φ` of an imported theorem holds what ACL2's proof of it used:
-  the definitions, and the theorems that the proof used (*helper theorems*). A helper
-  can come from a loaded book or from earlier in the same book. Each helper theorem is
-  imported first, by the same rule, with its own axiom. Lean then proves it true in the
-  model, so it can be part of `Φ`.
-- **One context per theorem, in ACL2's order of events.** A helper is proved before the
+- **Follow ACL2's route when choosing the facts in `Φ`.** The context of an imported
+  theorem holds the facts that ACL2's proof of it named, in the exact form that ACL2
+  used:
+  - definitions, as the formula of their `:DEFINITION` rune, which can differ from
+    Kestrel's form of a built-in definition;
+  - helper theorems, from a loaded book or from earlier in the same book;
+  - ACL2's own facts: theorems from ACL2's source (such as `DEFAULT-CAR`), type
+    prescriptions, and the measure facts of induction.
+- **For each identified fact, prove in Lean that it holds in the model used for the
+  import.** This is what the soundness theorem asks of `Φ`; a derivation in Kestrel's
+  system is not needed. The proof is either direct, with no axiom, or the truth theorem
+  of an imported helper, which rests on the helper's own axiom. In the second case, its
+  hypotheses are checked against the model of the import, in particular its dictionary.
+- **Never an argument of our own instead of ACL2's.** We do not look for another proof
+  that fits a different `Φ`.
+- **One context per theorem, in ACL2's order of events.** A helper is imported before the
   theorems that use it, from its own context, and its Lean result is reused wherever it
   is needed. A context shared by a whole book could contain a theorem that is itself
   proved from that context, which would justify the theorem by itself. This changes
   D55's "one context `Φ` per book".
-- **Never an argument of our own instead of ACL2's.** We do not look for another proof
-  that fits a smaller `Φ`. If ACL2's proof uses a fact that we cannot put into `Φ`, we
-  stop and decide what to do.
-- **Checked by a script:** every rule in ACL2's log of a theorem must match a built-in
-  axiom of Kestrel's or a fact in `Φ`. A helper theorem must be in `Φ` itself: the
-  definitions of its functions alone are not enough.
-- **Incomplete evidence blocks the import.** Checking each rule that the log reports is
-  mechanical; whether the log reports every fact used is another question. ACL2's
-  built-in reasoning about types, for example, appears in the logs without the facts it
-  gave. If a dependency is missing, a rule has no checked match, or the log leaves a
-  step opaque, the import stops until the facts that step used are accounted for.
+- **The evidence is ACL2's report,** saved with the import: the runes and the `:use` and
+  `:by` facts of each event, from `certify-book` with `:write-event-data t`. A script
+  sorts every dependency into one of three classes:
+  1. an exact match: a formula of `Φ` after translation, one of Kestrel's built-in axioms
+     (compared as formulas, not by name), or a theorem imported earlier;
+  2. a named ACL2 fact, as above, which goes into `Φ` and is proved true in Lean;
+  3. an opaque step: ACL2's built-in reasoning about types (the "fake" type-set rune),
+     linear arithmetic, evaluation on constants, tau, and other reasoning that the report
+     does not name. An empty list of rules does not show that no fact was used.
+- **Open: how to treat opaque steps.** No ACL2 setting names the facts they use. Until
+  this is decided, an import with an opaque step is blocked. The survey of 2026-12-18
+  found such steps in all 13 theorems of evens-and-odds. The decision waits for the
+  checker's report on the three imported books, and for an attempt to find one theorem
+  with no opaque step.
+- **The imports done before this decision** (make-list-ac, finalcdr, evens-and-odds) are
+  pending a re-audit by this rule.
 - **Why:** Lean never checks the axiom `IsTheorem Φ φ`. Its evidence should be the same
   for every theorem, and mechanical: ACL2's own proof, using only the facts in `Φ` and
-  Kestrel's built-in axioms. A
-  proof of our own, found by hand, is evidence of another kind, and a reader can fairly
-  see it as cutting corners.
-- **Changes:** D55, where `Φ` holds only definitions and is shared by a book; and the
-  import of evens-and-odds (`2d56eb1`), whose 13 theorems are to be checked again by this
-  rule.
+  Kestrel's built-in axioms. A proof of our own, found by hand, is evidence of another
+  kind, and a reader can fairly see it as cutting corners.
 - **The axiom check** then expects, for each theorem, its own axiom plus the axioms of
   the helper theorems it depends on.
-- **Cost:** one more axiom for each helper theorem, each saying that ACL2 proved it; and
-  the script must read definitions written with `MBE`, such as `TRUE-LIST-FIX`.
+- **Cost:** one more axiom for each helper theorem; a Lean proof of truth for each named
+  ACL2 fact; and a lemma that truth does not change between dictionaries that agree on
+  the functions a formula calls.
 
 ## Requirements for later sub-steps
 

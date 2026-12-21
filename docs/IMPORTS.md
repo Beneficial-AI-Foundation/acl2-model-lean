@@ -9,6 +9,16 @@ theorems that ACL2's proof used, never an argument of our own instead. The secti
 `evens-and-odds` below describe the import before D57, with arguments on paper for some
 theorems; all 13 theorems are to be checked again by ACL2's route.
 
+**Pending re-audit under D57: every import so far,** the 3 theorems of `make-list-ac`,
+the 4 of `finalcdr` and the 13 of `evens-and-odds`. Their sections below were written
+before D57. For each book, `acl2-runes.txt` saves the rules that ACL2's proofs used, and
+`dependencies.txt` sorts each one into three classes: an exact match (a formula of `Φ`,
+a Kestrel axiom, or a theorem imported earlier), a named ACL2 fact, or an opaque step.
+The report does not count reasoning that ACL2 never names at all, such as its
+propositional steps. No theorem is yet without reported opaque dependencies: each one has
+at least one opaque step, in its own proof or in a helper's. The checker sees only what
+ACL2 reports, so even a theorem without one would not have a complete proof on record.
+
 **Books that load other books.** *This paragraph describes the import of
 evens-and-odds as it was done before D57; under D57, the helper theorems that ACL2's
 proofs used are imported too.* A book can load other books with `include-book`.

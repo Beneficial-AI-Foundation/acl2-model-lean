@@ -500,6 +500,11 @@ Doing this by hand is for this one theorem. The other imports keep their axioms.
   gets its own context, in ACL2's order of events. Then check all 13 theorems of
   `evens-and-odds` again by this rule. This needs the next item: a helper theorem is
   proved true with its own book's dictionary.
+  - ✅ The saved report of the rules (`acl2-runes.txt`, checked again in CI without
+    ACL2) and the dependency checker, report only (`dependencies.txt`), on all three
+    books.
+  - ☐ All imports so far (20 theorems) are pending re-audit under D57. None is
+    without reported opaque dependencies: each has an opaque step. Class 3 is not decided yet.
 - ☐ **Dictionary agreement,** before combining results of different books
   (from the pilot's findings, `PILOT.md`, section 8). For a fixed package
   environment, prove that evaluation and truth are unchanged when two

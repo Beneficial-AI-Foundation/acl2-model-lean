@@ -46,6 +46,17 @@ jobs:
           git add --all ACL2Books
           git diff --cached --exit-code -- ACL2Books
 
+      # The report of what ACL2's proofs used (D57) must be what the checker writes from
+      # the saved rules in `acl2-runes.txt`, which the step above has checked. This does
+      # not run ACL2, and the report only reports: it does not stop an import yet.
+      - name: Check the dependency reports
+        run: |
+          find ACL2Books -name dependencies.txt -delete
+          find ACL2Books -name book.txt -print0 | sort -z | xargs -0 -n1 dirname \
+            | xargs python3 scripts/check_dependencies.py
+          git add --all ACL2Books
+          git diff --cached --exit-code -- ACL2Books
+
       # The map of the imported theorems must be what the script writes from the books.
       - name: Check the map of the theorems
         run: |
