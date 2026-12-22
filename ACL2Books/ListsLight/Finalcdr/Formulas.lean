@@ -146,14 +146,8 @@ def lenOfFinalcdr2 : Term :=
 def lenOfFinalcdr2Formula : Formula :=
   .neq lenOfFinalcdr2 constNil
 
-/--
-**Trusted, not proved in Lean.**
-What we trust is exactly this: in Kestrel's proof system,
-the formula of `LEN-OF-FINALCDR-2` is provable from the definitions in `Φ`
-(and from the built-in axioms, which the proof system always has).
-The evidence is that ACL2 certified the book; Lean does not check it.
--/
-axiom isTheorem_lenOfFinalcdr2 : IsTheorem Φ lenOfFinalcdr2Formula
+-- Derived, not assumed (D58): `isTheorem_lenOfFinalcdr2` is a theorem, proved in
+-- `Derivations/LenOfFinalcdr2.lean` from ACL2's trace of its proof.
 
 /-- The theorem `NTHCDR-OF-LEN-SAME`, as a term. -/
 def nthcdrOfLenSame : Term :=

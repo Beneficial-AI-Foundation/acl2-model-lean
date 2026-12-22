@@ -91,7 +91,7 @@ macro "instance_simp" : tactic => `(tactic|
   simp +decide [sub, lookup_insert_ite, Formula.subst, Term.subst, Formula.imp, Formula.neq,
     Formula.impList, axiomSchemaEqualityForFunctions, varX, varY, varZ, varP, varQ, varName,
     varNameNum, callEqual, callIf, callNot, callImplies, callCar, callCdr, callCons,
-    callConsp, subst_symT])
+    callConsp, subst_symT, Term.add, callBinaryPlus])
 
 /-- Proves that a formula is in a `Finset` literal, by finding it there. -/
 macro "member_simp" : tactic => `(tactic|
@@ -147,6 +147,10 @@ theorem of_instance {φ ψ : Formula} (σ : Subst) (h : IsTheorem Φ φ) (e : φ
 theorem split {c : Term} {ψ : Formula} (h1 : IsTheorem Φ (.or (.eq c constNil) ψ))
     (h2 : IsTheorem Φ (.or (.not (.eq c constNil)) ψ)) : IsTheorem Φ ψ :=
   .contraction ψ (.cut _ ψ ψ h1 h2)
+
+/-- A proof in every context is a proof: take the formula itself as the context. -/
+theorem of_anyContext {ψ : Formula} (h : ∀ C, IsTheorem Φ (.or C ψ)) : IsTheorem Φ ψ :=
+  .contraction ψ (h ψ)
 
 /-- The hypothesis `c ≠ NIL` of a branch, in its context. -/
 theorem hyp_notNil (c : Term) :
@@ -314,6 +318,17 @@ theorem ctx_ifNotNil {x : Term} (y z : Term)
 theorem ctx_ifNil {x : Term} (y z : Term) (hx : IsTheorem Φ (.or C (.eq x constNil))) :
     IsTheorem Φ (.or C (.eq (callIf x y z) z)) :=
   ctx_mp hx (lift C (inst_ifDefNil x y z))
+
+/--
+`(NOT p) ≠ NIL` gives `p = NIL`: if `p` were not `NIL`, `(NOT p)`, which is
+`(IF p NIL 'T)`, would be `NIL`.
+-/
+theorem ctx_nilOfNot {p : Term}
+    (h : IsTheorem Φ (.or C (.not (.eq (callNot p) constNil)))) :
+    IsTheorem Φ (.or C (.eq p constNil)) :=
+  have opened := ctx_trans (lift _ (inst_notDef (Φ := Φ) p))
+    (inst_ifDefNotNil p constNil symT)
+  ctx_dne (comm (.cut _ _ _ (comm opened) (comm h)))
 
 /-- `(EQUAL a a) = 'T`. -/
 theorem ctx_equalSame (C : Formula) (a : Term) :

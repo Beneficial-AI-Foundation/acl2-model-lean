@@ -6,7 +6,8 @@ below). For each assumed theorem, this file says why we propose this context `Φ
 assumed theorems of one book share their `Φ`. How books are imported is in D55 of
 `DECISIONS.md`.
 
-**Derived so far: `evens-of-cddr`.** The other 19 imports are assumed.
+**Derived so far: `evens-of-cddr` and `len-of-finalcdr-2`.** The other 18 imports are
+assumed; "Which imports can be derived" below says why each one still is.
 
 **We always follow ACL2's own proof (D57).** `Φ` holds the definitions and the helper
 theorems that ACL2's proof used, never an argument of our own instead. The sections of
@@ -14,8 +15,9 @@ theorems that ACL2's proof used, never an argument of our own instead. The secti
 theorems; all 13 theorems are to be checked again by ACL2's route.
 
 **Pending re-audit under D57: every assumed import,** the 3 theorems of `make-list-ac`,
-the 4 of `finalcdr` and 12 of the 13 of `evens-and-odds` (19 in all). Their sections below
-were written before D57. `evens-of-cddr` is derived, so it needs no re-audit.
+3 of the 4 of `finalcdr` and 12 of the 13 of `evens-and-odds` (18 in all). Their sections
+below were written before D57. `evens-of-cddr` and `len-of-finalcdr-2` are derived, so they
+need no re-audit.
 For each book, `acl2-runes.txt` saves the rules that ACL2's proofs used, and
 `dependencies.txt` sorts each one into three classes: an exact match (a formula of `Φ`,
 a Kestrel axiom, or a theorem imported earlier), a named ACL2 fact, or an opaque step.
@@ -64,6 +66,14 @@ that the derivation is regenerated from it. Lean checks the derivation, so a wro
 cannot make a false theorem, but it could still lead to a valid derivation by a route
 that is not exactly ACL2's.
 
+**What the script handles.** A proof in which ACL2 rewrites the goal's one literal, and
+then either the result is `'T`, or it splits the result on one test and closes each
+clause. The rewrites use definitions, rules with at most one hypothesis, Kestrel's
+built-in axioms (as terms or as formulas), evaluations on constants, and type
+prescriptions with no hypothesis whose formula is `p` or `(NOT p)`. Such a prescription
+decides the test `p` of an `IF`: `(NOT p)` gives `p = NIL` through `axiomNotDef` and
+`axiomIfDefNotNil` (`ctx_nilOfNot` in `ACL2Model/Derivation.lean`).
+
 **What the script does not handle yet.** It stops, rather than guessing, on these shapes
 of proof:
 
@@ -74,10 +84,87 @@ of proof:
    `evens-of-cddr`);
 3. a proof that splits on more than one test, or splits again inside a branch;
 4. congruence for a function of more than 3 arguments;
-5. a rule with more than one hypothesis.
+5. a rule with more than one hypothesis;
+6. preprocessing that changes the goal, most often into a clause of several literals:
+   `(IMPLIES h c)` becomes the clause `(NOT h) ∨ c`, and `IFF` and simple definitions such
+   as `ODDS` are opened;
+7. a type prescription with a hypothesis, or whose formula is not `p` or `(NOT p)`;
+8. induction, ACL2's type reasoning (the fake rune), linear arithmetic, tau and
+   destructor elimination;
+9. a helper theorem: a rule proved in a loaded book or earlier in the same book.
 
-It also stops on a test that is a constant other than `'T` or `NIL`. Each of these needs a
-lemma in `ACL2Model/Derivation.lean` or a case in the script, not new evidence.
+It also stops on a test that is a constant other than `'T` or `NIL`. Shapes 1 to 7 need a
+lemma in `ACL2Model/Derivation.lean` or a case in the script, not new evidence. Shapes 8
+and 9 need more: what the trace records, a decision on the opaque steps (class 3), or the
+helper's own import.
+
+### Which imports can be derived
+
+A survey of all 20 imports: each proof was traced again by replay (in scratch, as for
+`evens-of-cddr`), and the script was run on the trace. "Where it stops" is the first step
+that the script could not rebuild; "also needs" lists what ACL2's proof uses beyond it,
+from ACL2's proof output and `dependencies.txt`. The size is the number of applications of
+Kestrel's rules in the derivation, which `Checks/Derivations.lean` checks.
+
+| Theorem | Import | Where the script stops | The proof also needs | Size |
+| --- | --- | --- | --- | --- |
+| `len-of-make-list-ac` | assumed | the goal's first rewrite: the rules do not give ACL2's result | induction, linear arithmetic, type reasoning, `FOLD-CONSTS-IN-+` (`SYNTAXP`) | |
+| `true-listp-of-make-list-ac-type` | assumed | preprocessing (`IMPLIES`) | induction, type reasoning | |
+| `character-listp-of-make-list-ac` | assumed | rewriting under an undecided `IF` (shape 1) | induction, type reasoning | |
+| `finalcdr-iff` | assumed | preprocessing (`IFF`), then two clauses of two literals | induction | |
+| `len-of-finalcdr-2` | **derived** | | | 640 |
+| `nthcdr-of-len-same` | assumed | the first simplification leaves the goal unchanged | induction, type reasoning, `FOLD-CONSTS-IN-+` (`SYNTAXP`) | |
+| `equal-of-append-same-arg1` | assumed | type reasoning in the goal's first rewrite | induction, tau | |
+| `symbol-listp-of-evens` | assumed | induction first (an `:induct` hint) | 4 helpers | |
+| `cons-of-evens` | assumed | the first simplification leaves the goal unchanged | induction, type reasoning | |
+| `symbol-listp-of-odds` | assumed | preprocessing (`ODDS`), then tau closes the goal | tau, 1 helper | |
+| `cons-of-odds` | assumed | preprocessing (`ODDS`) | several clauses, induction, linear arithmetic, type reasoning, tau, 1 helper of this book | |
+| `intersection-equal-when-intersection-equal-of-evens` | assumed | preprocessing (`IMPLIES`) | induction, destructor elimination, type reasoning, 5 helpers | |
+| `intersection-equal-when-intersection-equal-of-odds` | assumed | preprocessing (`ODDS`, `IMPLIES`) | tau, 3 helpers (1 of this book) | |
+| `evens-of-cddr` | **derived** | | | 2918 |
+| `not-intersection-equal-when-…-of-odds` | assumed | preprocessing (`IMPLIES`) | induction, type reasoning, tau, 4 helpers | |
+| `not-member-equal-of-evens-when-not-member-equal` | assumed | preprocessing (`IMPLIES`) | induction, type reasoning, 4 helpers | |
+| `not-intersection-equal-of-evens-and-odds-when-…` | assumed | preprocessing (`IMPLIES`) | induction, type reasoning, 4 helpers (1 of this book) | |
+| `not-member-equal-of-odds-when-not-member-equal` | assumed | preprocessing (`IMPLIES`) | 1 helper of this book, with one hypothesis | |
+| `no-duplicatesp-equal-of-evens` | assumed | induction first (an `:induct` hint) | type reasoning, 6 helpers (2 of this book) | |
+| `no-duplicatesp-equal-of-odds` | assumed | preprocessing (`ODDS`), then tau closes the goal | tau | |
+
+In short: 2 derived and 18 assumed. Induction is in 14 of the 18 proofs, ACL2's type
+reasoning in 12, tau in 6 and helper theorems in 10; no proof needs only one of the
+shapes 1 to 7. Without induction, three proofs end with tau (`symbol-listp-of-odds`,
+`intersection-equal-when-intersection-equal-of-odds`, `no-duplicatesp-equal-of-odds`), and
+one, `not-member-equal-of-odds-when-not-member-equal`, needs only preprocessing and one
+helper of the same book, `not-member-equal-of-evens-when-not-member-equal`, which is itself
+assumed. `len-of-finalcdr-2` was the one proof without induction that one new shape, type
+prescriptions, unblocked.
+
+### What induction would need
+
+Kestrel's rule `IsTheorem.induction p qs σss m` proves `p` from four kinds of premise: the
+base case `(IMPLIES (AND (NOT q₁) … (NOT qₖ)) p)`; one step `(IMPLIES (AND qᵢ p/σᵢ₁ …) p)`
+for each recursive case; the ordinal condition `(O-P m)`; and the measure conditions
+`(IMPLIES qᵢ (O< m/σᵢⱼ m))`. For an induction on `(EVENS L)`, for example: one case,
+`q₁ = (CONSP L)`, `σ₁₁ = {L := (CDR (CDR L))}`, and `m = (ACL2-COUNT L)` (D38). Our
+soundness theorem already covers this rule. The steps:
+
+1. **The scheme.** The trace does not record which scheme ACL2 chose. `trace_proof.lisp`
+   would also record it: the tests, the substitutions of the recursive calls, and the
+   function whose `:INDUCTION` rune it is.
+2. **The measure facts.** ACL2 proved `(O-P (ACL2-COUNT L))` and the measure conditions
+   when it admitted the function, not in the theorem's proof: they are named ACL2 facts
+   (class 2). They would be premises, each proved true in the model, where `O-P`, `O<` and
+   `ACL2-COUNT` already have their meanings, with the lemmas of
+   `ACL2Model/Termination.lean`.
+3. **Clauses.** ACL2 states each case of the induction as a clause of several literals
+   (`(CONSP L) ∨ p` for the base case). A lemma in `ACL2Model/Derivation.lean` would turn
+   Kestrel's premise, an `IMPLIES` term, into that clause, with `axiomImpliesDef` and the
+   definitions of `IF` and `NOT`.
+4. **The cases themselves.** Each one is a whole simplification of a clause of several
+   literals, so shape 6 is needed first.
+
+None of the 14 proofs with induction needs only these: each also has ACL2's type reasoning,
+tau, linear arithmetic or helper theorems, except `finalcdr-iff`, which needs induction,
+shape 6, and type prescriptions whose formulas are not of the handled form.
 
 ## `len-of-make-list-ac`
 
@@ -375,8 +462,9 @@ returns the atom at the end of a list, and proves four theorems about it.
 ```
 
 **The context `Φ`:** the definitions of `FINALCDR`, `ZP`, `EQ`, `TRUE-LISTP`, `ENDP`,
-`BINARY-APPEND` and `NTHCDR`. It is shared by the four theorems of the book. The script
-asked for exactly these: each one is called by a theorem or by another definition in `Φ`.
+`BINARY-APPEND` and `NTHCDR`. It is shared by the three assumed theorems of the book;
+`len-of-finalcdr-2` is derived, from premises of its own. The script asked for exactly
+these: each one is called by a theorem or by another definition in `Φ`.
 
 What is assumed, and what ACL2's certification says about it, is as in the first section
 of this file.
@@ -425,29 +513,43 @@ the two subsections before it.
 
 ## `len-of-finalcdr-2`
 
-**The book and the context `Φ`:** as for `finalcdr-iff`.
+**Derived (D58):** `isTheorem_lenOfFinalcdr2` is a theorem, proved in
+`ACL2Books/ListsLight/Finalcdr/Derivations/LenOfFinalcdr2.lean`. It uses no axiom of ours,
+and neither does `len_of_finalcdr_2_value`. It has no version about Lean's own types.
 
-**The theorem `φ`:**
+**The theorem `φ`:** "what is left at the end of a list has length 0".
 
 ```lisp
 (EQUAL (LEN (FINALCDR X)) '0)
 ```
 
-### The rules that ACL2 used
+**The premises (`LenOfFinalcdr2.ΦAudit`),** with the formulas ACL2 states, each proved
+true in the model in `Theorems.lean`:
 
-| Rule in the log | Where it comes from |
+| Premise | From ACL2's proof |
 | --- | --- |
-| definition of `LEN` | `axiomLenDef` |
-| type prescription of `FINALCDR` | see `finalcdr-iff` |
-| `EQUAL` computed on constants | `axiomEqualDefT` |
+| `typePrescriptionFinalcdr`: `(NOT (CONSP (FINALCDR X)))` | the rune `(:TYPE-PRESCRIPTION FINALCDR)`, which ACL2 proved when it admitted `FINALCDR` |
+| `evaluation1`: `(EQUAL '0 '0) = 'T` | the rune `(:EXECUTABLE-COUNTERPART EQUAL)` |
 
-### The whole argument, in short
+The proof also used the definition of `LEN`, which is Kestrel's built-in axiom
+`axiomLenDef`, so it is not a premise. Lean proves the type prescription true in the model
+by induction along `finalcdr`.
 
-`(FINALCDR X)` is not a pair, so its length is 0 by the definition of `LEN`. ACL2 needs no
-induction here, because the type prescription of `FINALCDR` already says this. That
-prescription needs one, as in `finalcdr-iff`.
+**The route,** as ACL2's: one rewrite of the goal, with no case split. Open `LEN` on
+`(FINALCDR X)`; the test `(CONSP (FINALCDR X))` is `NIL` by the type prescription, so the
+`IF` gives `'0`; then `(EQUAL '0 '0)` is `'T`. The derivation has 640 applications of
+Kestrel's rules.
 
-**On paper, not checked by Lean:** this argument and the type prescription.
+**Where the derivation's route differs from ACL2's:** ACL2 decided the test with its type
+reasoning: it computed the type of `(FINALCDR X)` from the prescription. The derivation
+uses the prescription's formula: from `(NOT p) ≠ NIL` it gets `p = NIL`, with Kestrel's
+`axiomNotDef` and `axiomIfDefNotNil`.
+
+**How the trace was made.** By a replay, not by the certification run, with ACL2 8.7 on
+SBCL. All the events of the book were run in order in one ACL2 session, after loading
+`scripts/trace_proof.lisp`; its output was sent to a new file just before each theorem. The
+book loads no other book. The same replay of `evens-and-odds` gives the saved trace of
+`evens-of-cddr` byte for byte.
 
 ## `nthcdr-of-len-same`
 

@@ -26,7 +26,8 @@ open Lean
 
 /-- The derivations, with their number of applications of Kestrel's rules. -/
 def baseline : List (Name × Nat) :=
-  [(`ACL2.Books.ListsLight.EvensAndOdds.isTheorem_evensOfCddr, 2918)]
+  [(`ACL2.Books.ListsLight.EvensAndOdds.isTheorem_evensOfCddr, 2918),
+   (`ACL2.Books.ListsLight.Finalcdr.isTheorem_lenOfFinalcdr2, 640)]
 
 /-- Is this constant from one of our libraries, so that its proof is counted? -/
 def isOurs (name : Name) : CoreM Bool := do

@@ -2167,7 +2167,10 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
   step that the derivation needs is either rebuilt from the trace or the import fails.
 - **Names.** The derivation keeps the name of the axiom it replaces, `isTheorem_X`, so the
   rest of the book does not change; its type names the new context.
-- **The first one:** `evens-of-cddr`, 2918 applications of Kestrel's rules.
+- **The first ones:** `evens-of-cddr`, 2918 applications of Kestrel's rules, and
+  `len-of-finalcdr-2`, 640. The second has a type prescription among its premises, a
+  named ACL2 fact (class 2): like an evaluation, it is a premise, and Lean proves it true
+  in the model.
 - **Why:** an axiom says "trust ACL2 and this translation"; a derivation that Lean checks
   removes ACL2 from what we trust, and is evidence of the same kind for every theorem.
 

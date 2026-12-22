@@ -5,7 +5,7 @@
 book kestrel/lists-light/finalcdr
 
 theorem ACL2::FINALCDR-IFF
-theorem ACL2::LEN-OF-FINALCDR-2
+theorem ACL2::LEN-OF-FINALCDR-2 derived
 theorem ACL2::NTHCDR-OF-LEN-SAME
 theorem ACL2::EQUAL-OF-APPEND-SAME-ARG1
 

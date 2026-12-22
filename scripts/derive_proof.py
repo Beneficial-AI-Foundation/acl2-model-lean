@@ -34,6 +34,7 @@ import textwrap
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_dependencies  # noqa: E402
 import extract_book as E  # noqa: E402
 import runes  # noqa: E402
 
@@ -167,7 +168,7 @@ def rules_of(node, formulas):
     """The rules that ACL2 cited for one transformation: (rune, hyps, lhs, rhs, is_def)."""
     rules = []
     for rune in aslist(keyword(node["end"], ":RUNES")):
-        if rune[0] == ":EXECUTABLE-COUNTERPART":
+        if rune[0] in (":EXECUTABLE-COUNTERPART", ":TYPE-PRESCRIPTION"):
             continue
         text = runes.show(rune)
         if text not in formulas:
@@ -178,6 +179,31 @@ def rules_of(node, formulas):
             raise Unsupported(f"{text} is not an equation")
         rules.append((text, hyps, body[1], body[2], rune[0] == ":DEFINITION"))
     return rules
+
+
+def type_facts(node, formulas):
+    """
+    The type prescriptions that ACL2 cited, as (rune, p, value): the formula is `p`
+    (value True: `p` is not NIL) or `(NOT p)` (value False: `p` is NIL). Others are left
+    out: a proof that needs one does not go through, and the script stops.
+    """
+    facts = []
+    for rune in aslist(keyword(node["end"], ":RUNES")):
+        if rune[0] != ":TYPE-PRESCRIPTION":
+            continue
+        text = runes.show(rune)
+        if text not in formulas:
+            raise Unsupported(f"no saved formula for {text}")
+        f = formulas[text]
+        if not isinstance(f, list) or f[0] in (IF, IMPLIES):
+            continue
+        facts.append((text, f[1], False) if f[0] == NOT else (text, f, True))
+    return facts
+
+
+def facts_of(node, formulas):
+    """What ACL2 cited for one transformation: (rules, evaluations, type facts)."""
+    return rules_of(node, formulas), evaluations(node), type_facts(node, formulas)
 
 
 # ------------------------------------ Terms ------------------------------------
@@ -299,9 +325,20 @@ class Derivation:
             f"{docstring(doc)}\ndef {subst_name} : Subst :=\n  sub [{body}]\n\n"
             f"theorem {name} :\n    {lean_text(statement, 4)} :=\n"
             f"  of_instance {subst_name}\n    {lean_text(source, 4, True)}\n"
-            f"    (by {unfold}; instance_simp)\n")
+            f"{tactic(unfold)}\n")
         self.instance_of[key] = name
         return name
+
+
+def tactic(unfold):
+    """The proof that the formula's instance is the statement, wrapped to the width."""
+    line = f"    (by {unfold}; instance_simp)"
+    if len(line) <= WIDTH:
+        return line
+    head, names = unfold.split("[", 1)
+    body = textwrap.wrap(head + "[" + names, WIDTH - 6, subsequent_indent="  ",
+                         break_on_hyphens=False)
+    return "    (by\n" + "\n".join("      " + b for b in body) + "\n      instance_simp)"
 
 
 class Writer:
@@ -337,7 +374,7 @@ class Prover:
 
     def __init__(self, d, w, facts, assum_proofs):
         self.d, self.w, self.assum_proofs = d, w, assum_proofs
-        self.rules, self.evals = facts
+        self.rules, self.evals, self.types = facts
 
     # The proofs, all of the form `ctx ∨ a = b` (`None` when a and b are the same).
 
@@ -364,11 +401,30 @@ class Prover:
             return self.refl(NIL)
         return self.hypothesis(test, False)
 
+    def typed(self, test):
+        """(value, rune, σ) if a type prescription decides the test, else None."""
+        for rune, p, value in self.types:
+            sigma = match(p, test, {})
+            if sigma is not None:
+                return value, rune, sigma
+        return None
+
     def hypothesis(self, test, value):
-        """The proof of a branch hypothesis (none is needed in a dry run)."""
+        """The proof of a branch hypothesis or a type fact (none in a dry run)."""
         if isinstance(self.w, Dry):
             return "h"
-        return self.assum_proofs[(repr(test), value)]
+        if (repr(test), value) in self.assum_proofs:
+            return self.assum_proofs[(repr(test), value)]
+        _, rune, sigma = self.typed(test)
+        d = self.d
+        formula = subst(d.formulas[rune], sigma)
+        name = d.instance(*self.premise_instance(rune, sigma, False))
+        proof = ["lift", self.w.ctx, name]
+        if value:
+            return self.w.have([".not", [".eq", d.lean(test), "constNil"]], proof,
+                               f"{rune}: {show(formula)}")
+        return self.w.have([".eq", d.lean(test), "constNil"], ["ctx_nilOfNot", proof],
+                           f"{rune}: {show(formula)}, so the test is NIL")
 
     def norm(self, t, assum, expand=()):
         """(normal form, proof of t = normal form, or None if t is unchanged)."""
@@ -397,6 +453,8 @@ class Prover:
     def norm_if(self, t, assum, expand):
         test, pt = self.norm(t[1], assum, expand)
         value = (test != NIL) if is_constant(test) else decided(test, assum)
+        if value is None and self.typed(test) is not None:
+            value = self.typed(test)[0]
         if value is None:
             left, pl = self.norm(t[2], assum + [(test, True)], expand)
             right, pr = self.norm(t[3], assum + [(test, False)], expand)
@@ -451,10 +509,26 @@ class Prover:
             sigma = match(lhs, term, {})
             if sigma is None:
                 continue
-            dry = Prover(self.d, Dry(), (self.rules, self.evals), {})
+            dry = Prover(self.d, Dry(), (self.rules, self.evals, self.types), {})
             if all(dry.norm(subst(h, sigma), assum)[0] == T for h in hyps):
                 return subst(rhs, sigma), self.rule(rune, sigma, hyps, is_def, assum, expand)
         return None
+
+    def premise_instance(self, rune, sigma, is_def):
+        """The arguments of `Derivation.instance` for a rule that becomes a premise."""
+        d = self.d
+        formula = d.formulas[rune]
+        doc = (f"`{rune}`, with "
+               + ", ".join(f"`{show(v)} := {show(t)}`" for v, t in sigma.items()) + ".")
+        key = (rune, repr(sorted(sigma.items())))
+        inst = subst(formula, sigma)
+        premise = d.premise(rune, premise_name(rune), f"The formula of `{rune}`, as ACL2 "
+                            "states it.", ([".eq", d.lean(formula[1]), d.lean(formula[2])]
+                                           if is_def else
+                                           [".neq", d.lean(formula), "constNil"]))
+        statement = ([".eq", d.lean(inst[1]), d.lean(inst[2])] if is_def
+                     else [".not", [".eq", d.lean(inst), "constNil"]])
+        return key, doc, sigma, statement, f"premise_{premise}", unfold([premise], statement)
 
     def rule(self, rune, sigma, hyps, is_def, assum, expand):
         """A proof of an instance `lhs σ = rhs σ` of a rule that ACL2 cited."""
@@ -468,24 +542,23 @@ class Prover:
         inst = subst(formula, sigma)
         if rune in d.kestrel:
             axiom = d.kestrel[rune]
-            name = d.instance(key, doc, sigma, [".not", [".eq", d.lean(inst), "constNil"]],
+            if axiom in d.formula_axioms:
+                statement = [".eq", d.lean(inst[1]), d.lean(inst[2])]
+                name = d.instance(key, doc, sigma, statement,
+                                  [".fromBuiltinFormulaAxiom", axiom, "(by member_simp)"],
+                                  unfold([axiom], statement))
+                return self.eq(inst[1], inst[2], ["lift", self.w.ctx, name],
+                               f"{rune}, Kestrel's {axiom}")
+            statement = [".not", [".eq", d.lean(inst), "constNil"]]
+            name = d.instance(key, doc, sigma, statement,
                               [".fromBuiltinTermAxiom", axiom, "(by member_simp)"],
-                              f"unfold {axiom}")
+                              unfold([axiom], statement))
             return self.eq(inst[1], inst[2], ["ctx_ofTerm", ["lift", self.w.ctx, name]],
                            f"{rune}, Kestrel's {axiom}")
-        premise = d.premise(rune, premise_name(rune), f"The formula of `{rune}`, as ACL2 "
-                            "states it.", ([".eq", d.lean(formula[1]), d.lean(formula[2])]
-                                           if is_def else
-                                           [".neq", d.lean(formula), "constNil"]))
-        used = [n for n in d.book_calls if re.search(rf"\b{n}\b", lean_text(d.lean(formula), 0))]
-        unfold = f"simp only [{', '.join([premise] + used)}]"
+        name = d.instance(*self.premise_instance(rune, sigma, is_def))
         if is_def:
-            name = d.instance(key, doc, sigma, [".eq", d.lean(inst[1]), d.lean(inst[2])],
-                              f"premise_{premise}", unfold)
             return self.eq(inst[1], inst[2], ["lift", self.w.ctx, name],
                            f"{rune}: the definition, instantiated")
-        name = d.instance(key, doc, sigma, [".not", [".eq", d.lean(inst), "constNil"]],
-                          f"premise_{premise}", unfold)
         if not hyps:
             return self.eq(inst[1], inst[2], ["ctx_ofTerm", ["lift", self.w.ctx, name]],
                            f"{rune}, instantiated")
@@ -501,11 +574,20 @@ class Prover:
         return self.eq(inst[2][1], inst[2][2], ["ctx_ofTerm", pe], f"{rune}, instantiated")
 
 
+def unfold(definitions, statement):
+    """
+    The tactic that unfolds the rule's formula and the `call…` functions of the instance,
+    before `instance_simp` compares the two.
+    """
+    used = sorted(set(re.findall(r"\bcall[A-Z]\w*", lean_text(statement, 0))))
+    return f"simp only [{', '.join(definitions + used)}]"
+
+
 def premise_name(rune):
     """`(:DEFINITION ACL2::EVENS)` becomes `definitionEvens`."""
     kind, symbol = rune.strip("()").split()
-    return kind[1:].lower() + "".join(w.capitalize() for w in
-                                      E.split_symbol(symbol)[1].lower().split("-"))
+    words = kind[1:].lower().split("-") + E.split_symbol(symbol)[1].lower().split("-")
+    return words[0] + "".join(w.capitalize() for w in words[1:])
 
 
 def prove_equal(d, w, a, b, assum, facts, assum_proofs):
@@ -517,8 +599,8 @@ def prove_equal(d, w, a, b, assum, facts, assum_proofs):
         try:
             if dry.norm(a, assum, expand)[0] != dry.norm(b, assum, expand)[0]:
                 continue
-        except Unsupported:
-            continue  # this choice of definition to open does not work; try the next one
+        except (Unsupported, RecursionError):
+            continue  # this choice of definition to open fails or never ends; try the next
         p = Prover(d, w, facts, assum_proofs)
         n, pa = p.norm(a, assum, expand)
         _, pb = p.norm(b, assum, expand)
@@ -532,8 +614,10 @@ def prove_equal(d, w, a, b, assum, facts, assum_proofs):
 
 def derive(d, root, formulas, theorem):
     """
-    The steps of a proof of this shape: ACL2 rewrites the goal's one literal, splits it on
-    one test, and closes each clause of the split. Each part is one Lean theorem.
+    The steps of a proof of this shape: ACL2 rewrites the goal's one literal, then either
+    this gives `'T`, or it splits the result on one test and closes each clause of the
+    split. Each part is one Lean theorem. Returns the parts, and the names of those that
+    close the proof: one, which holds in any context, or one for each branch.
     """
     nodes = root["children"]
     goal = nodes[0]["begin"][0]
@@ -549,19 +633,34 @@ def derive(d, root, formulas, theorem):
     if len(atms) != 1 or len(splits) != 1:
         raise Unsupported("the goal's simplification is not one rewrite and one split")
     g2 = atms[0]["end"][0]
+    if g2 == g:
+        raise Unsupported("the simplification leaves the goal unchanged: the proof goes on "
+                          "by another process, such as induction")
     parts = []
 
     # The rewrite of the goal, in any context.
     w = Writer("C")
-    p = prove_equal(d, w, g, g2, [], (rules_of(atms[0], formulas), evaluations(atms[0])), {})
+    p = prove_equal(d, w, g, g2, [], facts_of(atms[0], formulas), {})
     parts.append(theorem_text(
         "step_rewrite (C : Formula)", ["IsTheorem", "ΦAudit",
                                        [".or", "C", [".eq", d.lean(g), d.lean(g2)]]],
         w, p, f"ACL2 rewrites the goal to `{show(g2)}`. This holds in any context."))
 
-    # The split, and how each of its clauses is closed.
+    # No split: the rewrite gave 'T.
     clauses = aslist(splits[0]["end"][0])
-    split_facts = ([], evaluations(splits[0]))
+    if g2 == T and not clauses:
+        w = Writer("C")
+        last = w.have([".not", [".eq", d.lean(g), "constNil"]],
+                      ["ctx_neNil", ["step_rewrite", "C"], ["lift", "C", "tIsNotNil"]],
+                      "the goal is 'T, and 'T is not NIL")
+        parts.append(theorem_text(
+            "goal (C : Formula)", ["IsTheorem", "ΦAudit",
+                                   [".or", "C", [".not", [".eq", d.lean(g), "constNil"]]]],
+            w, last, "The goal holds in any context."))
+        return parts, ["goal"]
+
+    # The split, and how each of its clauses is closed.
+    split_facts = ([], evaluations(splits[0]), [])
     dry = Prover(d, Dry(), split_facts, {})
     found = {repr(x): x for x in tests(dry.norm(g2, [])[0])}
     if len(found) != 1:
@@ -609,7 +708,7 @@ def closing_facts(nodes, clause, lit, formulas):
             continue
         if n["fn"] == "ACL2::PREPROCESS-CLAUSE" and aslist(n["end"][1]) == []:
             top = n["children"][-1]
-            return ((rules_of(top, formulas), evaluations(top)),
+            return (facts_of(top, formulas),
                     "ACL2 closed it by preprocessing: the clause, written as one `IF` term, "
                     "became `'T`. Here its literal is rewritten under the branch's "
                     "hypothesis, with the same rules.")
@@ -618,7 +717,7 @@ def closing_facts(nodes, clause, lit, formulas):
                 if child["fn"] == "ACL2::REWRITE-ATM" and child["end"][0] == T:
                     if child["begin"][0] != lit:
                         raise Unsupported("the literal rewritten to 'T is not the branch's")
-                    return ((rules_of(child, formulas), evaluations(child)),
+                    return (facts_of(child, formulas),
                             "ACL2 rewrote its literal to `'T`.")
     raise Unsupported(f"the clause {show(clause)} is never closed")
 
@@ -632,7 +731,7 @@ def theorem_text(head, statement, w, proof, doc):
 
 # ------------------------------------ The file ------------------------------------
 
-def lean_file(folder, theorem, trace_name, d, parts, branches):
+def lean_file(folder, theorem, trace_name, d, parts, closing):
     book_ns = ".".join(("ACL2.Books",) + folder.relative_to(ROOT / "ACL2Books").parts)
     name = E.lean_name(theorem)
     sub_ns = name[0].upper() + name[1:]
@@ -651,6 +750,14 @@ def lean_file(folder, theorem, trace_name, d, parts, branches):
         memberships.append(f"theorem premise_{p} : IsTheorem ΦAudit {p} :=\n"
                            f"  {lean_text(['.fromAxiom', '_', proof], 2)}\n")
     module = ".".join(("ACL2Books",) + folder.relative_to(ROOT / "ACL2Books").parts)
+    close_text = (f"ACL2.Model.Derivation.of_anyContext {sub_ns}.{closing[0]}"
+                  if len(closing) == 1 else
+                  f"ACL2.Model.Derivation.split {sub_ns}.{closing[0]} {sub_ns}.{closing[1]}")
+    intro = "\n\n".join(textwrap.fill(paragraph, WIDTH) for paragraph in (
+        f"GENERATED by `scripts/derive_proof.py` from `{trace_name}`, `acl2-runes.txt` and "
+        "`dependencies.txt`, in the book's folder. Do not edit it: run the script again.",
+        f"A proof of `{shown}` in Kestrel's proof system, rebuilt from ACL2's trace of its "
+        "proof (D58). Lean checks it, so the theorem needs no axiom. The steps:"))
     return f"""/-
 Copyright (C) 2026 Beneficial AI Foundation
 License: 3-clause BSD (https://spdx.org/licenses/BSD-3-Clause.html)
@@ -666,18 +773,15 @@ import {module}.Formulas
 /-!
 # Derivation of `{shown}`
 
-GENERATED by `scripts/derive_proof.py` from `{trace_name}`, `acl2-runes.txt` and
-`dependencies.txt`, in the book's folder. Do not edit it: run the script again.
-
-A proof of `{shown}` in Kestrel's proof system, rebuilt from ACL2's trace of its proof
-(D58). Lean checks it, so the theorem needs no axiom. The steps:
+{intro}
 
 1. The premises: what ACL2's proof used that is not a built-in axiom of Kestrel's, with
    the formulas ACL2 states. They form the context `ΦAudit`, which is not the book's `Φ`.
    `Theorems.lean` proves each of them true in the model.
 2. The instances of the rules that the proof used.
-3. The proof itself, in the order of ACL2's: the rewrite of the goal, then one theorem
-   for each branch of the case split, each in the context that negates its hypothesis.
+3. The proof itself, in the order of ACL2's: the rewrite of the goal, then, if ACL2 split
+   the result, one theorem for each branch, each in the context that negates its
+   hypothesis.
 -/
 
 {RULE}
@@ -722,7 +826,7 @@ open ACL2.Logic
 
 /-- `{shown}` is a theorem of `{sub_ns}.ΦAudit`: derived, not assumed. -/
 theorem isTheorem_{name} : IsTheorem {sub_ns}.ΦAudit {name}Formula :=
-  ACL2.Model.Derivation.split {sub_ns}.{branches[0]} {sub_ns}.{branches[1]}
+  {close_text}
 
 end {book_ns}
 """
@@ -745,16 +849,16 @@ def main():
         d = Derivation(functions)
         d.formulas = formulas
         d.kestrel = kestrel_rules(folder / "dependencies.txt", theorem)
-        d.book_calls = sorted(lean_calls(folder).values())
+        d.formula_axioms = check_dependencies.kestrel_axioms()["Formula"]
         try:
-            parts, branches = derive(d, tree(read_trace(folder / trace_name)), formulas,
-                                     theorem)
+            parts, closing = derive(d, tree(read_trace(folder / trace_name)), formulas,
+                                    theorem)
         except Unsupported as why:
             stop(f"{theorem}: cannot rebuild the derivation: {why}")
         name = E.lean_name(theorem)
         out = folder / "Derivations" / f"{name[0].upper() + name[1:]}.lean"
         out.parent.mkdir(exist_ok=True)
-        out.write_text(lean_file(folder, theorem, trace_name, d, parts, branches))
+        out.write_text(lean_file(folder, theorem, trace_name, d, parts, closing))
         print(f"Wrote {out.relative_to(ROOT)}")
 
 

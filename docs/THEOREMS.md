@@ -11,7 +11,8 @@ A map from ACL2 to Lean. For each imported theorem of an ACL2 book, it gives:
 
 What we trust for each theorem, and why, is in [`IMPORTS.md`](IMPORTS.md). The rules for the
 names are in D55 of [`DECISIONS.md`](DECISIONS.md). A theorem marked *(derived)* rests on a
-derivation that Lean checks, not on an axiom (D58).
+derivation that Lean checks, not on an axiom (D58); the others are assumed, and the table
+"Which imports can be derived" in [`IMPORTS.md`](IMPORTS.md) says why each one still is.
 
 ## `kestrel/lists-light/evens-and-odds`
 
@@ -58,7 +59,7 @@ Theorems imported: 4. The Lean files are in
 | ACL2 theorem | About ACL2 values | About Lean's own types |
 | --- | --- | --- |
 | `finalcdr-iff` | `finalcdr_iff_value` | none, see below |
-| `len-of-finalcdr-2` | `len_of_finalcdr_2_value` | none, see below |
+| `len-of-finalcdr-2` (derived) | `len_of_finalcdr_2_value` | none, see below |
 | `nthcdr-of-len-same` | `nthcdr_of_len_same_value` | `nthcdr_of_len_same` |
 | `equal-of-append-same-arg1` | `equal_of_append_same_arg1_value` | `equal_of_append_same_arg1` |
 

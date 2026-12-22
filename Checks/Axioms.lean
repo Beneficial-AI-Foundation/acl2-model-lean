@@ -145,7 +145,10 @@ def derivedTheorems : List Name :=
   [`ACL2.Books.ListsLight.EvensAndOdds.isTheorem_evensOfCddr,
    `ACL2.Books.ListsLight.EvensAndOdds.trueInModel_evensOfCddr,
    `ACL2.Books.ListsLight.EvensAndOdds.evens_of_cddr_value,
-   `ACL2.Books.ListsLight.EvensAndOdds.evens_of_cddr]
+   `ACL2.Books.ListsLight.EvensAndOdds.evens_of_cddr,
+   `ACL2.Books.ListsLight.Finalcdr.isTheorem_lenOfFinalcdr2,
+   `ACL2.Books.ListsLight.Finalcdr.trueInModel_lenOfFinalcdr2,
+   `ACL2.Books.ListsLight.Finalcdr.len_of_finalcdr_2_value]
 
 /-- Check that each derived result is a theorem that uses only Lean's standard axioms. -/
 def checkDerived : CoreM Unit := do

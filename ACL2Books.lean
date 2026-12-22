@@ -21,6 +21,7 @@ import ACL2Books.ListsLight.MakeListAc.Theorems
 import ACL2Books.ListsLight.MakeListAc.Corollaries
 import ACL2Books.ListsLight.Finalcdr.Finalcdr
 import ACL2Books.ListsLight.Finalcdr.Formulas
+import ACL2Books.ListsLight.Finalcdr.Derivations.LenOfFinalcdr2
 import ACL2Books.ListsLight.Finalcdr.Theorems
 import ACL2Books.ListsLight.Finalcdr.Corollaries
 import ACL2Books.ListsLight.EvensAndOdds.Formulas

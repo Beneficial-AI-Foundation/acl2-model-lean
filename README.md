@@ -35,7 +35,7 @@ The proofs of the model have no `sorry`, and use only Lean's standard axioms
 Theorems from ACL2's books are imported in a separate library, `ACL2Books/`,
 which has just started. Each one rests on one more axiom, which says that ACL2
 proved it, unless it is *derived*: then Lean checks a proof of it in Kestrel's system,
-rebuilt from ACL2's proof, and no axiom is needed. So far one theorem is derived. The
+rebuilt from ACL2's proof, and no axiom is needed. So far two theorems are derived. The
 model does not use these axioms.
 
 The soundness theorem, in `ACL2Model/Soundness.lean`:

@@ -503,9 +503,10 @@ Doing this by hand is for this one theorem. The other imports keep their axioms.
   - ✅ The saved report of the rules (`acl2-runes.txt`, checked again in CI without
     ACL2) and the dependency checker, report only (`dependencies.txt`), on all three
     books.
-  - ☐ The 19 assumed imports are pending re-audit under D57. None is without reported
+  - ☐ The 18 assumed imports are pending re-audit under D57. None is without reported
     opaque dependencies: each has an opaque step. Class 3 is not decided yet.
-    `evens-of-cddr` is derived (next item), so it needs no re-audit.
+    `evens-of-cddr` and `len-of-finalcdr-2` are derived (next item), so they need no
+    re-audit.
 - ☐ **Derived imports (D58).** Rebuild a derivation in Kestrel's proof system from the
   trace of ACL2's proof, and have Lean check it, so that the theorem needs no axiom.
   - ✅ `evens-of-cddr` is derived: `scripts/derive_proof.py` writes
@@ -513,6 +514,12 @@ Doing this by hand is for this one theorem. The other imports keep their axioms.
     library `ACL2Model/Derivation.lean`. Baseline: 2918 applications of Kestrel's
     rules, checked by `Checks/Derivations.lean`; the derivation builds in about 1.1 s,
     the library in about 1.2 s. Where its route differs from ACL2's: `IMPORTS.md`.
+  - ✅ A survey of all 20 imports: each proof traced by replay, and the script run on the
+    trace (`IMPORTS.md`, "Which imports can be derived"). 2 can be derived; for each of
+    the other 18, the table says where the script stops and what the proof also needs.
+  - ✅ Type prescriptions with no hypothesis, of the form `p` or `(NOT p)`, decide the
+    test of an `IF`; and a proof with no case split. This derives `len-of-finalcdr-2`.
+    Baseline: 640 applications of Kestrel's rules; the derivation builds in about 0.9 s.
   - ☐ Make the trace in the certification run, from `extract_book.py`, instead of by a
     replay made by hand.
   - ☐ Handle the shapes of proof that the script does not handle yet (`IMPORTS.md`,
@@ -521,7 +528,18 @@ Doing this by hand is for this one theorem. The other imports keep their axioms.
     - ☐ a case split inside a term whose two branches become equal;
     - ☐ a split on more than one test, or nested splits;
     - ☐ congruence for a function of more than 3 arguments;
-    - ☐ a rule with more than one hypothesis.
+    - ☐ a rule with more than one hypothesis;
+    - ☐ preprocessing that changes the goal, most often into a clause of several
+      literals (`IMPLIES`, `IFF`, simple definitions): the first stop in 11 of the 18;
+    - ☐ type prescriptions with a hypothesis, or of another form (such as
+      `TRUE-LISTP`'s);
+    - ☐ helper theorems, from a loaded book or from the same book: the only thing beyond
+      the previous item that `not-member-equal-of-odds-when-not-member-equal` needs.
+  - ☐ Induction, in 14 of the 18 assumed proofs: record ACL2's scheme in the trace, make
+    the measure facts premises proved true in the model, and turn Kestrel's base and step
+    premises into ACL2's clauses (`IMPORTS.md`, "What induction would need").
+  - ☐ The opaque steps (class 3): ACL2's type reasoning (12 of the 18), tau (6), linear
+    arithmetic (2), destructor elimination (1). Not decided yet.
 - ☐ **Dictionary agreement,** before combining results of different books
   (from the pilot's findings, `PILOT.md`, section 8). For a fixed package
   environment, prove that evaluation and truth are unchanged when two

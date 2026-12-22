@@ -14,6 +14,7 @@ import ACL2Books.ACL2Functions.BinaryAppend
 import ACL2Books.ACL2Functions.Nthcdr
 import ACL2Books.ListsLight.Finalcdr.Finalcdr
 import ACL2Books.ListsLight.Finalcdr.Formulas
+import ACL2Books.ListsLight.Finalcdr.Derivations.LenOfFinalcdr2
 
 --------------------------------------------------------------------------------
 
@@ -32,6 +33,11 @@ of `ACL2Books/ListsLight/MakeListAc/Theorems.lean`:
    Lean functions.
 
 Steps 1 and 2 are shared by the four theorems.
+
+One theorem, `LEN-OF-FINALCDR-2`, is *derived* (D58): `Derivations/LenOfFinalcdr2.lean`
+proves it in Kestrel's proof system from the premises that ACL2's proof used, so step 3
+uses no axiom. Its premises are not the book's `Φ`, so step 2 is done for them separately,
+below.
 
 The theorems hold for well-formed values, that is, values without junk (D54). The
 variables here are lists, and their elements can be anything, so every variable needs
@@ -239,11 +245,40 @@ theorem finalcdr_iff_value (env : PackageEnv) (hValid : env.Valid) (x : Value)
   rw [hX] at h
   simpa [Builtin.iff, Value.IsNonNil, Builtin.not, not_iff] using h
 
-/-- `LEN-OF-FINALCDR-2` is true in the model, because ACL2 proved it. -/
+namespace LenOfFinalcdr2
+
+/-!
+The two premises of the derivation of `LEN-OF-FINALCDR-2` are true in the model: the type
+prescription of `FINALCDR`, and one evaluation on constants.
+-/
+
+theorem trueInModel_typePrescriptionFinalcdr (env : PackageEnv) :
+    TrueInModel env world typePrescriptionFinalcdr := by
+  intro a _
+  simp only [typePrescriptionFinalcdr, holds_neq, evalTerm_callNot, evalTerm_callConsp,
+             evalTerm_callFinalcdr, evalTerm_constNil]
+  generalize evalTerm env world a (varName "X") = x
+  fun_induction finalcdr x <;> simp_all [Builtin.not, Builtin.consp]
+
+theorem trueInModel_evaluation1 (env : PackageEnv) : TrueInModel env world evaluation1 := by
+  intro a _
+  simp [evaluation1]
+  decide
+
+theorem trueInModel_ΦAudit (env : PackageEnv) : ∀ ψ ∈ ΦAudit, TrueInModel env world ψ := by
+  intro ψ h
+  simp only [ΦAudit, Finset.mem_insert, Finset.mem_singleton] at h
+  rcases h with rfl | rfl
+  · exact trueInModel_typePrescriptionFinalcdr env
+  · exact trueInModel_evaluation1 env
+
+end LenOfFinalcdr2
+
+/-- `LEN-OF-FINALCDR-2` is true in the model, by its derivation: no axiom of ours is used. -/
 theorem trueInModel_lenOfFinalcdr2 (env : PackageEnv) (hValid : env.Valid) :
     TrueInModel env world lenOfFinalcdr2Formula :=
-  trueInModel_of_isTheorem env hValid world (world_preserves env) Φ (trueInModel_Φ env)
-    lenOfFinalcdr2Formula isTheorem_lenOfFinalcdr2
+  trueInModel_of_isTheorem env hValid world (world_preserves env) LenOfFinalcdr2.ΦAudit
+    (LenOfFinalcdr2.trueInModel_ΦAudit env) lenOfFinalcdr2Formula isTheorem_lenOfFinalcdr2
 
 /--
 What is left at the end of a list has length 0.
