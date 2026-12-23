@@ -721,6 +721,66 @@ Part 3 of Step 4 is the first piece of it.
   bridge lemmas, because ACL2's `CAR` is `NIL` both for the empty list and for
   a list whose first element is `NIL`.
 
+### Step 6a: compare our corollaries with acl2Ax's statements (planned experiment)
+
+**Why.** The generic theorem about ACL2 values follows from the ACL2 theorem. Its corollary
+about Lean's types does not: someone has to choose the types, the Lean functions and the
+hypotheses. Lean checks that a corollary is true, but not that it is the statement a Lean
+user would want. [acl2Ax](https://github.com/Beneficial-AI-Foundation/acl2Ax) makes the same
+choices in its own way: a language model reads the book and writes statements about Lean's
+types, following written conventions, and takes them as axioms.
+
+**The idea.** Take one book through both projects. Then try to prove acl2Ax's statements
+from our generic theorems.
+
+    ACL2 book ─┬─ our pipeline ─→ generic theorems ─→ our corollaries
+               │                         │                  ↕ compare
+               │                         └─ prove? ─→ acl2Ax's statements
+               └─ acl2Ax ───────────────────────────────────↑
+
+**The books.**
+
+- ☐ First `make-list-ac`, then `evens-and-odds`. We already have their corollaries, written
+  without seeing acl2Ax's version. acl2Ax has not translated them, so its skill has to run
+  on them, without access to our corollaries.
+- ☐ Then `arithmetic/sumlist`, which acl2Ax has already translated. It has one function and
+  two theorems, loads no other book, and is about rational numbers, which our books do not
+  cover yet. We write our corollaries before comparing.
+
+**For each statement of acl2Ax:**
+
+- ☐ Give a Lean definition for each function that acl2Ax leaves without a body (`opaque`).
+  Nothing can be proved about such a function beyond its type. Prove that the definition
+  agrees with our function on ACL2 values.
+- ☐ Try to prove the statement from our generic theorem. The proof must use that theorem:
+  many of these statements can also be proved directly in Lean, which would not test the
+  pipeline.
+- ☐ Record the result:
+
+| Result | What it tells us |
+| --- | --- |
+| Proved, and the same as our corollary | two independent readings of the theorem agree |
+| Proved, but different from ours | which types and hypotheses are more useful; perhaps we adopt theirs |
+| Proved, but says nothing | the types already make it true, or it is of the form `p ↔ p` |
+| False | acl2Ax changed the meaning, for example by losing a hypothesis |
+| Not proved, and no counterexample | a lemma about Lean's types is missing, or the theorem does not reach that far |
+
+**What we would get.** Conventions for choosing corollaries, perhaps a way to propose them
+automatically (acl2Ax writes the statement, we prove it), and proofs that could replace some
+of acl2Ax's axioms.
+
+**What it does not show.** That a statement is the *right* one. A proof shows that it
+follows, and agreement shows that two readings coincide. Whether it is useful still needs a
+person to judge.
+
+- Example of a statement that says nothing: acl2Ax's version of `consp-of-assoc-equal` has the
+  same proposition on both sides of `↔`, so it is true for any function. In ACL2, the theorem
+  separates a pair from any other value that is not `NIL`; the chosen Lean types lose that
+  difference.
+- Example of a choice to compare: `sumlist-append` has no hypotheses in ACL2, so it covers all
+  ACL2 values. acl2Ax states it for `List Rat`.
+- The proofs would still depend on "ACL2 proved the theorem", through our import axioms.
+
 ## Milestones
 
 | | Milestone | Shows that |
