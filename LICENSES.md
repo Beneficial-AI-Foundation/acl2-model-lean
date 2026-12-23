@@ -17,3 +17,7 @@ Kestrel Institute's formalization of the ACL2 logic,
 https://github.com/KestrelInstitute/acl2-in-lean, is a dependency of this
 project (see `lakefile.toml`), not included in it. It is under its own BSD
 3-Clause license.
+
+ACL2Lean, https://github.com/OathTech/ACL2Lean, is also a dependency, for its
+ACL2 interpreter (D59). It is under the same license as the two files of it that
+are copied here (see the table).

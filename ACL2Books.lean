@@ -29,3 +29,5 @@ import ACL2Books.ListsLight.EvensAndOdds.Derivations.EvensOfCddr
 import ACL2Books.ListsLight.EvensAndOdds.Lists
 import ACL2Books.ListsLight.EvensAndOdds.Theorems
 import ACL2Books.ListsLight.EvensAndOdds.Corollaries
+import ACL2Books.ACL2Lean.Functions
+import ACL2Books.ACL2Lean.Theorems

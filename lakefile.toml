@@ -5,6 +5,12 @@ defaultTargets = ["ACL2Model", "ACL2Books", "ACL2Examples"]
 [leanOptions]
 autoImplicit = false
 
+# Only its ACL2 interpreter is used (`docs/ACL2LEAN-PLAN.md`).
+[[require]]
+name = "ACL2Lean"
+git = "https://github.com/OathTech/ACL2Lean"
+rev = "2d41c5e75619ee795a32860ef7bd0a9bb34e079c"
+
 [[require]]
 name = "acl2"
 git = "https://github.com/KestrelInstitute/acl2-in-lean"

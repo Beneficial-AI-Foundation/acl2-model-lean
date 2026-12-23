@@ -38,6 +38,8 @@ Such an axiom is accepted only if:
 The theorems and definitions of the books may use these axioms
 and Lean's three standard ones, and nothing else.
 The accepted axioms are printed, since they are what we trust.
+The module `ACL2Books.ACL2Lean.Functions`, which compares our functions with ACL2Lean's
+interpreter, may not use them: it is checked like the model.
 
 A theorem of a book can also be *derived* (D58): Lean checks a derivation of it, and no
 axiom says "ACL2 proved this". For each derived theorem, the list `derivedTheorems` below
@@ -138,8 +140,8 @@ def checkLibrary (library : Name) (hasTrustedAxioms : Bool) : CoreM Unit := do
       {"\n".intercalate (trusted.map fun name => s!"- {name}")}"
 
 /--
-The derived imports (D58): the derivation, and the results about ACL2 values and about
-Lean's types that rest on it. None of them may use an axiom of ours.
+The derived imports (D58): the derivation, and the results about ACL2 values, about
+Lean's types and about ACL2Lean's interpreter that rest on it. None of them may use an axiom of ours.
 -/
 def derivedTheorems : List Name :=
   [`ACL2.Books.ListsLight.EvensAndOdds.isTheorem_evensOfCddr,
@@ -148,7 +150,9 @@ def derivedTheorems : List Name :=
    `ACL2.Books.ListsLight.EvensAndOdds.evens_of_cddr,
    `ACL2.Books.ListsLight.Finalcdr.isTheorem_lenOfFinalcdr2,
    `ACL2.Books.ListsLight.Finalcdr.trueInModel_lenOfFinalcdr2,
-   `ACL2.Books.ListsLight.Finalcdr.len_of_finalcdr_2_value]
+   `ACL2.Books.ListsLight.Finalcdr.len_of_finalcdr_2_value,
+   `ACL2.Books.ACL2Lean.EvensAndOdds.evensOfCddr,
+   `ACL2.Books.ACL2Lean.Finalcdr.lenOfFinalcdr2]
 
 /-- Check that each derived result is a theorem that uses only Lean's standard axioms. -/
 def checkDerived : CoreM Unit := do
@@ -171,6 +175,9 @@ def checkDerived : CoreM Unit := do
 run_cmd Elab.Command.liftCoreM (checkLibrary `ACL2Model (hasTrustedAxioms := false))
 
 run_cmd Elab.Command.liftCoreM (checkLibrary `ACL2Examples (hasTrustedAxioms := false))
+
+run_cmd Elab.Command.liftCoreM (checkLibrary `ACL2Books.ACL2Lean.Functions
+    (hasTrustedAxioms := false))
 
 run_cmd Elab.Command.liftCoreM (checkLibrary `ACL2Books (hasTrustedAxioms := true))
 

@@ -2174,6 +2174,27 @@ theorem trueInModel_of_isTheorem (env : PackageEnv) (hValid : env.Valid)
 - **Why:** an axiom says "trust ACL2 and this translation"; a derivation that Lean checks
   removes ACL2 from what we trust, and is evidence of the same kind for every theorem.
 
+## D59. The connection with ACL2Lean's own model (2026-12-23)
+
+- **Chosen:** translate our values into ACL2Lean's (`Value.toSExpr`), and prove that its
+  interpreter and our Lean functions give the same results. The steps and the results are
+  in `docs/ACL2LEAN-PLAN.md`.
+- **ACL2Lean is a Lake dependency,** at commit `2d41c5e`, the one of the two copied files
+  (D49). D49 did not depend on it because the two projects use different versions of
+  Kestrel's library, and Lake keeps only one: ours. That is a problem for ACL2Lean's
+  library `Soundness`, which does not build with our version. Its interpreter does not use
+  Kestrel's library, so it is not affected. We import only modules of its library
+  `ACL2Lean`.
+- **Why not copy the interpreter:** it is about 3,700 lines, against two files in D49.
+- **Where the code is:** the general part is in `ACL2Model/ACL2Lean/`, next to the
+  instance of D49. The part about the books is in `ACL2Books/ACL2Lean/`, because the model
+  does not import the books. Nothing else in the model uses these files.
+- **The interpreter gets its definitions from our formulas** (`worldOf`), the ones in
+  `Formulas.lean` and Kestrel's axioms. They are not written a second time.
+- **From our values to theirs, and only well-formed ones:** ACL2Lean's type has values that
+  correspond to none of ours. For example, it has both `ACL2::CAR` and `COMMON-LISP::CAR`,
+  which are one symbol in ACL2. Ours has both too, but `WellFormed` excludes the first.
+
 ## Requirements for later sub-steps
 
 - **Evaluator contract (sub-step 5 onward).** Evaluation must preserve

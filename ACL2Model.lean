@@ -30,6 +30,7 @@ import ACL2Model.Soundness
 import ACL2Model.ACL2Lean.Semantics
 import ACL2Model.ACL2Lean.Rules
 import ACL2Model.ACL2Lean.Instance
+import ACL2Model.ACL2Lean.Terms
 import ACL2Model.Derivation
 
 --------------------------------------------------------------------------------

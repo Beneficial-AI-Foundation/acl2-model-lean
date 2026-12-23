@@ -138,9 +138,11 @@ carrier.
 ## What we do not claim
 
 - That our model equals ACL2Lean's own ACL2 model (`ourStruct`, with its
-  `symFull` reading of symbols). That is another instance of `KStruct`; the
-  two are not compared here.
-- Anything about the rest of ACL2Lean: only the two files above are copied
-  and used.
+  `symFull` reading of symbols). That is another instance of `KStruct`, and
+  this instance does not compare the two. A separate result compares selected
+  functions and translated theorem statements with ACL2Lean's interpreter, not with
+  `ourStruct`: see [`ACL2LEAN-PLAN.md`](ACL2LEAN-PLAN.md).
+- Anything about the rest of ACL2Lean: the instance uses only the two files
+  above.
 - A second, independent check of the built-in axioms or of the
   well-foundedness of `O<` (see the cross-check above).

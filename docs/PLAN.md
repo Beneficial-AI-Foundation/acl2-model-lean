@@ -71,6 +71,9 @@ provable is true in the model, and that the typed Lean statement follows.
   `ACL2Books.lean`, and the modules under `ACL2Books/` (D52, D55). The script that
   runs ACL2 is in `scripts/`, and the check of the axioms is in `Checks/` (D53).
 - Examples are in a third library, `ACL2Examples/` (D56). It has the pilot.
+- The connection with ACL2Lean's own model is in `ACL2Model/ACL2Lean/`, and in
+  `ACL2Books/ACL2Lean/` for the functions and theorems of the books (D59). See
+  [`ACL2LEAN-PLAN.md`](ACL2LEAN-PLAN.md).
 - Build everything with `lake build`. After a fresh clone, run
   `lake exe cache get` first, to download the compiled Mathlib files.
 - To update to a newer Kestrel revision:
